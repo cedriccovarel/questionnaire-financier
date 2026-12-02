@@ -58,12 +58,29 @@
     focusEl = el;
     await reveal(el);
     const b = toPage(el.getBoundingClientRect());
-    cursor.hidden = false;
-    cursor.style.transform = `translate(${b.x + Math.min(b.w / 2, 60)}px, ${b.y + b.h / 2}px)`;
-    place(false);
-    await sleep(reduce ? 120 : 650);
+    // La pointe de la flèche vise le centre des petits éléments, l'intérieur gauche des grands (texte, cases).
+    await moveCursor(b.x + (b.w > 140 ? Math.min(60, b.w / 3) : b.w / 2), b.y + Math.min(b.h / 2, 22));
+    await sleep(reduce ? 60 : 160);
   }
-  function ripple() { if (hurry) return; cursor.classList.remove('tap'); void cursor.offsetWidth; cursor.classList.add('tap'); }
+  // Flèche de souris simulée : trajet à vitesse naturelle (durée selon la distance), courbe d'accélération douce.
+  const cur = { x: innerWidth * 0.5, y: innerHeight * 0.55, shown: false };
+  async function moveCursor(x, y) {
+    if (!cur.shown) { cursor.style.transition = 'none'; cursor.style.transform = `translate(${cur.x}px, ${cur.y}px)`; cursor.hidden = false; void cursor.offsetWidth; cur.shown = true; }
+    clearTimeout(cur.fadeT); cursor.classList.remove('fade'); cursor.hidden = false;
+    const dist = Math.hypot(x - cur.x, y - cur.y), dur = hurry || reduce ? 0 : Math.round(Math.min(950, Math.max(320, 260 + dist * 0.55)));
+    cursor.style.transition = `transform ${dur}ms cubic-bezier(.45,.05,.2,1), opacity .4s ease`;
+    cursor.style.transform = `translate(${x}px, ${y}px)`; cur.x = x; cur.y = y;
+    await sleep(dur + 30);
+  }
+  function hideCursorSoon(ms = 1600) { clearTimeout(cur.fadeT); cur.fadeT = setTimeout(() => cursor.classList.add('fade'), ms); }
+  // Clic : la flèche s'enfonce (pointe jaune) et une onde part du point cliqué.
+  function ripple() {
+    if (hurry) return;
+    const fx = $('tapfx'); fx.style.left = cur.x + 3 + 'px'; fx.style.top = cur.y + 2 + 'px';
+    fx.classList.remove('go'); void fx.offsetWidth; fx.classList.add('go');
+    cursor.classList.add('press'); cursor.style.transform = `translate(${cur.x}px, ${cur.y}px) scale(.88)`;
+    setTimeout(() => { cursor.classList.remove('press'); cursor.style.transform = `translate(${cur.x}px, ${cur.y}px)`; }, 170);
+  }
   function pointerClick(el, extra = {}) {
     const r = el.getBoundingClientRect(), v = el.ownerDocument.defaultView, o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0, ...extra };
     el.dispatchEvent(new v.PointerEvent('pointerdown', o)); el.dispatchEvent(new v.MouseEvent('mousedown', o));
@@ -100,7 +117,7 @@
     done.add(s.key); store.set({ done: [...done], gcount: { ...(store.get().gcount || {}), [s.key]: gest.done } });
     gest.total = gest.done;
     running = false; hurry = false; document.body.classList.remove('playing');
-    setTimeout(() => { cursor.hidden = true; }, 900);
+    hideCursorSoon();
     broadcast(); if (!paused) place(true);
   }
 
@@ -115,7 +132,7 @@
     $('cPrev').disabled = idx === 0;
     $('barChap').textContent = c.title; $('barStep').textContent = s.title;
     [...$('dots').children].forEach((li, i) => { li.className = i < s.ci ? 'done' : i === s.ci ? 'now' : ''; });
-    focusEl = null; docked = false; gest.done = 0; gest.total = s.actions ? ((store.get().gcount || {})[s.key] || GESTES[s.title] || 0) : 0;
+    focusEl = null; docked = false; lastEl = undefined; gest.done = 0; gest.total = s.actions ? ((store.get().gcount || {})[s.key] || GESTES[s.title] || 0) : 0;
     place(true); broadcast();
   }
   function targetOf(s) {
@@ -123,20 +140,32 @@
     if (s.target) { let el = null; try { el = typeof s.target === 'function' ? s.target(d) : d.querySelector(s.target); } catch {} if (el && s.expand) el = el.closest(s.expand) || el; if (visible(el)) return el; }
     return visible(focusEl) ? focusEl : null;
   }
-  function place(scroll) {
+  // Le cadre suit sa zone à chaque image (défilement compris) ; il ne glisse en douceur que lorsqu'il change de zone,
+  // et la légende ne se replace qu'à ce moment-là (plus de petits sauts pendant un défilement).
+  let lastEl = null, glideT = null;
+  function follow() {
+    if (started && !paused && !hidden) {
+      const s = flat[idx], el = s ? targetOf(s) : null;
+      if (el !== lastEl) { lastEl = el; mark.classList.add('glide'); clearTimeout(glideT); glideT = setTimeout(() => mark.classList.remove('glide'), 450); place(false, true); }
+      else if (el) place(false, false);
+    }
+    requestAnimationFrame(follow);
+  }
+  requestAnimationFrame(follow);
+  function place(scroll, redock = true) {
     if (!started) return;
     const s = flat[idx]; if (!s) return;
     cap.hidden = hidden;
     if (paused) { mark.classList.remove('on'); return; }
     const el = targetOf(s);
-    if (!el) { mark.classList.remove('on'); dock(null); return; }
+    if (!el) { mark.classList.remove('on'); if (redock) dock(null); return; }
     if (scroll && !running) reveal(el);
     const fr = tool.getBoundingClientRect(), r = el.getBoundingClientRect(), pad = 6;
     const box = { x: fr.left + r.left - pad, y: Math.max(fr.top + 2, fr.top + r.top - pad), w: r.width + pad * 2, h: 0 };
     box.h = Math.min(fr.top + r.top + r.height + pad, fr.bottom - 2) - box.y;
     Object.assign(mark.style, { left: box.x + 'px', top: box.y + 'px', width: Math.max(0, box.w) + 'px', height: Math.max(0, box.h) + 'px' });
     mark.classList.toggle('on', !hidden && box.h > 4);
-    dock(box);
+    if (redock) dock(box);
   }
   // La légende se range dans le coin qui masque le moins la zone surlignée (sauf si on l'a déplacée à la main).
   function dock(box) {
@@ -178,8 +207,8 @@
     paused = on; document.body.classList.toggle('manual', on);
     $('pauseBtn').textContent = on ? 'Reprendre' : 'Pause'; $('pauseBtn').setAttribute('aria-pressed', String(on));
     $('cPause').hidden = !on;
-    if (on) { mark.classList.remove('on'); cursor.hidden = true; }
-    else { if (running) cursor.hidden = false; else place(true); }
+    if (on) { mark.classList.remove('on'); cursor.classList.add('fade'); }
+    else { if (running) cursor.classList.remove('fade'); else place(true); }
     broadcast();
   }
   const togglePause = () => setPaused(!paused);
@@ -194,7 +223,6 @@
     if (!started) return;
     const el = (Date.now() - startAt) / 1000, end = plannedEnd(flat[idx].ci);
     $('time').textContent = `${fmt(el)} / ${fmt(total)}`; $('time').classList.toggle('late', el > end);
-    if (!running) place(false);
   }
 
   /* ---------- Notes de l'orateur ---------- */
@@ -236,15 +264,15 @@
   }
   async function attachZip() {
     const from = $('fakeDl').getBoundingClientRect(), to = $('mAttach').getBoundingClientRect();
-    cursor.hidden = false; cursor.style.transform = `translate(${from.left + 40}px, ${from.top + 20}px)`; await sleep(500);
-    cursor.style.transform = `translate(${to.left + 60}px, ${to.top + 18}px)`; await sleep(700); ripple();
+    await moveCursor(from.left + 40, from.top + 22); ripple(); await sleep(250);
+    await moveCursor(to.left + 70, to.top + 18); ripple();
     $('mAttach').innerHTML = `<span class="m-chip">🗜 ${mailEsc($('dlName').textContent)} <small>0 Ko</small></span>`; await sleep(300);
   }
   async function sendMail() {
     if ($('mAttach').querySelector('.m-drop')) await attachZip();
-    const b = $('mSend').getBoundingClientRect(); cursor.hidden = false; cursor.style.transform = `translate(${b.left + 30}px, ${b.top + 14}px)`; await sleep(600); ripple();
+    const b = $('mSend').getBoundingClientRect(); await moveCursor(b.left + 30, b.top + b.height / 2); ripple();
     $('mSent').hidden = false; await sleep(1100);
-    $('mail').hidden = true; $('fakeDl').hidden = true; cursor.hidden = true;
+    $('mail').hidden = true; $('fakeDl').hidden = true; hideCursorSoon(600);
     try { await W().markCurrentOperationSent('unitaire'); } catch (e) { console.warn('Présentation : marquage « envoyée » non fait', e); }
     toast('Message envoyé (simulation). L’opération est marquée « Déjà envoyée ».');
   }
@@ -261,7 +289,7 @@
       if (e.target.closest?.('#batchMailClientBtn, #batchGmailBtn')) { e.preventDefault(); e.stopImmediatePropagation(); toast('Présentation : l’envoi groupé n’est pas joué. Il prépare un ZIP par opération et ouvre la messagerie, comme l’envoi unitaire.'); }
     }, true);
     try { w.alert = msg => toast(String(msg)); } catch {}
-    d.addEventListener('scroll', () => { if (!running) place(false); }, true);
+    // (le cadre suit le défilement image par image : voir follow)
     // Un vrai clic (pas un geste joué, qui n'est pas « isTrusted ») dans l'outil : mode manuel. Molette pendant un geste : idem.
     d.addEventListener('pointerdown', e => { if (e.isTrusted && started) setPaused(true); }, true);
     d.addEventListener('wheel', e => { if (e.isTrusted && running) setPaused(true); }, { capture: true, passive: true });
