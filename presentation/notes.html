@@ -26,6 +26,14 @@ h1{font-size:24px;margin:4px 0 0;line-height:1.25}
 .nav button.go{background:var(--marker);color:var(--ink)}
 .nav button:focus-visible{outline:3px solid var(--marker);outline-offset:2px}
 .wait{color:var(--soft);font-size:16px;margin-top:20px}
+.prog{margin-top:12px;display:grid;gap:8px}
+.prog-row{display:grid;grid-template-columns:118px 1fr auto;gap:10px;align-items:center;font-size:14px}
+.prog-row b{font-weight:700}
+.bar{height:10px;border-radius:5px;background:#e8efeb;overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:5px;transition:width .3s}
+.bar.anim i{background:var(--marker)}
+.state{font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;background:#e8efeb;white-space:nowrap}
+.state.run{background:var(--marker)} .state.pause{background:#fde2cf;color:#9a3412} .state.done{background:#d9efe2;color:#14532d}
 .mine{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
 .mine label{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:15px}
 .mine label small{font-weight:400;color:var(--soft)}
@@ -43,6 +51,10 @@ h1{font-size:24px;margin:4px 0 0;line-height:1.25}
 </div>
 <div class="notes" id="notes"><p class="wait">Lance la présentation dans l’autre fenêtre : cette page suit automatiquement.</p></div>
 <div class="do" id="do"></div>
+<div class="prog" aria-live="polite">
+  <div class="prog-row"><b>Présentation</b><div class="bar"><i id="pPres"></i></div><span id="tPres">—</span></div>
+  <div class="prog-row"><b>Animation</b><div class="bar anim"><i id="pAnim"></i></div><span class="state" id="tAnim">—</span></div>
+</div>
 <p class="next" id="next"></p>
 <section class="mine">
   <label for="mine">Mes points à ne pas oublier <small id="saved">enregistré sur ce poste</small></label>
@@ -51,7 +63,8 @@ h1{font-size:24px;margin:4px 0 0;line-height:1.25}
 </section>
 <div class="nav">
   <button type="button" id="prev">◀ Précédent</button>
-  <button type="button" id="hide">Masquer / afficher la bulle</button>
+  <button type="button" id="pause">Pause</button>
+  <button type="button" id="hide">Masquer la légende</button>
   <button type="button" class="go" id="nextBtn">Suivant ▶</button>
 </div>
 <script>
@@ -79,6 +92,15 @@ h1{font-size:24px;margin:4px 0 0;line-height:1.25}
     if (m.key !== curKey) { if (saveT) { clearTimeout(saveT); mineSave(curKey, $('mine').value); saveT = null; } curKey = m.key; $('mine').disabled = false; $('mine').value = mineAll()[m.key] || ''; $('saved').textContent = 'enregistré sur ce poste'; }
     $('next').textContent = `Ensuite : ${m.next}`;
     document.title = `Notes — ${m.title}`;
+    // Avancement : présentation (étape / total) et animation de l'étape (gestes joués / gestes prévus).
+    const pct = Math.round((m.idx + 1) / m.count * 100);
+    $('pPres').style.width = pct + '%'; $('tPres').textContent = `étape ${m.idx + 1}/${m.count} · ${pct} %${pct < 34 ? ' · début' : pct < 67 ? ' · milieu' : ' · fin'}`;
+    const tot = Math.max(m.gTotal || 0, m.gDone || 0), ap = !m.hasActions ? 0 : tot ? Math.min(100, Math.round(m.gDone / tot * 100)) : (m.anim === 'terminée' ? 100 : 0);
+    $('pAnim').style.width = ap + '%';
+    const where = !m.hasActions ? '' : m.anim === 'terminée' ? '' : !m.gDone ? ' · début' : ap < 40 ? ' · début' : ap < 70 ? ' · moitié' : ' · fin';
+    $('tAnim').textContent = !m.hasActions ? 'pas de geste' : `${m.anim}${tot ? ` · ${m.gDone}/${tot} gestes` : m.gDone ? ` · ${m.gDone} gestes` : ''}${where}`;
+    $('tAnim').className = 'state' + (m.paused ? ' pause' : m.anim === 'en cours' ? ' run' : m.anim === 'terminée' ? ' done' : '');
+    $('pause').textContent = m.paused ? 'Reprendre' : 'Pause';
   };
   setInterval(() => {
     if (!st) return;
@@ -90,9 +112,11 @@ h1{font-size:24px;margin:4px 0 0;line-height:1.25}
   $('prev').onclick = () => ch.postMessage({ type: 'prev' });
   $('nextBtn').onclick = () => ch.postMessage({ type: 'next' });
   $('hide').onclick = () => ch.postMessage({ type: 'hide' });
+  $('pause').onclick = () => ch.postMessage({ type: 'pause' });
   document.addEventListener('keydown', e => {
     if (e.target.tagName === 'TEXTAREA') return;   // on écrit ses notes : les flèches restent dans le texte
-    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); ch.postMessage({ type: 'next' }); }
+    if (e.key === ' ') { e.preventDefault(); ch.postMessage({ type: 'pause' }); }
+    else if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); ch.postMessage({ type: 'next' }); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); ch.postMessage({ type: 'prev' }); }
   });
   ch.postMessage({ type: 'hello' });

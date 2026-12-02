@@ -113,3 +113,10 @@ body.playing .c-btn#cNext::after{content:" ⏩"}
 .small{font-size:12px}
 .toast{position:fixed;left:50%;bottom:calc(var(--bar) + 16px);transform:translateX(-50%);z-index:30;background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
 .toast[hidden]{display:none}
+
+/* 1.2.0 — mode manuel (pause) */
+.c-pause{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 6px;padding:6px 8px;border-radius:8px;background:#fff4c2;font-size:13px;font-weight:600}
+.c-pause[hidden]{display:none}
+body.manual .cap{border-top-color:#c2410c}
+body.manual .mark{opacity:0}
+#pauseBtn[aria-pressed="true"]{background:var(--marker);color:var(--ink)}

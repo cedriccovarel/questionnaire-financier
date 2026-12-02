@@ -2,6 +2,8 @@
  * text : légende projetée (courte) ; do : ce que joue « Suivant » (notes de l'orateur) ; notes : ce qu'il faut dire.
  * actions(api) : gestes joués dans l'outil réel (curseur visible) ; target : zone surlignée après les gestes.
  * Toutes les valeurs et tous les documents sont FICTIFS. */
+// Nombre de gestes de chaque étape (mesuré sur le parcours complet) : avancement de l'animation dans les notes.
+window.PARCOURS_GESTES = {"Importer une liste d’opérations":2,"Ouvrir une opération":1,"Déjà rempli par la liste":1,"Un seul geste à retenir":1,"Déposer le DPGF":3,"Surligner le montant, puis le lot":9,"Les lignes retenues":1,"Un tableur, formules comprises":2,"Désigner les colonnes":4,"Cocher les lignes à retenir":6,"Plusieurs classeurs":2,"Maîtrise d’œuvre : postes prêts à cocher":6,"Valider la donnée":1,"Travaux : tous les postes disponibles":6,"Valider : la ligne rejoint le récapitulatif":2,"Tout au même endroit":1,"Corriger une catégorie":1,"Le coût, par catégorie":1,"Ce que représente le total":3,"Des aides ont-elles été mobilisées ?":3,"Une subvention en %":5,"Par logement, et un prêt":19,"La stratégie de financement":1,"Tout vérifier sur une page":2,"Deux confirmations, puis l’envoi":3,"Joindre le ZIP et envoyer":1,"L’opération est marquée envoyée":2};
 (function () {
   const lastCard = (d, host, cls) => [...d.querySelectorAll(`${host} ${cls}`)].pop();
   const inCard = (host, cls, sel) => d => lastCard(d, host, cls)?.querySelector(sel);

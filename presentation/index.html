@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Questionnaire financier — présentation</title>
-<link rel="stylesheet" href="presentation.css?v=1.1.0">
+<link rel="stylesheet" href="presentation.css?v=1.2.0">
 </head>
 <body>
 <div class="stage">
@@ -19,6 +19,7 @@
       <span class="c-chap" id="cChap"></span>
       <button type="button" class="c-fold" id="cFold" aria-label="Replier la légende">–</button>
     </div>
+    <div class="c-pause" id="cPause" hidden><span>Mode manuel : montre ce que tu veux.</span><button type="button" class="c-btn" id="cResume">Reprendre</button></div>
     <h2 id="cTitle"></h2>
     <div class="c-text" id="cText"></div>
     <div class="c-nav">
@@ -36,6 +37,7 @@
   <div class="bar-actions">
     <button type="button" class="bar-btn" id="prev" aria-label="Étape précédente">◀</button>
     <button type="button" class="bar-btn" id="next" aria-label="Étape suivante">▶</button>
+    <button type="button" class="bar-btn text" id="pauseBtn" aria-pressed="false" title="Mode manuel : pause des gestes (espace)">Pause</button>
     <button type="button" class="bar-btn text" id="replay" title="Rejouer les gestes de cette étape">Rejouer</button>
     <button type="button" class="bar-btn text" id="hide" title="Masquer la bulle pour manipuler librement (touche H)">Masquer</button>
     <button type="button" class="bar-btn text" id="notesBtn" title="Ouvre les notes de l’orateur dans une fenêtre à placer sur ton écran (touche N)">Notes</button>
@@ -50,7 +52,8 @@
     <p class="cover-sub">Présentation de l’outil complet en 30 minutes, sur l’outil réel. Rien n’est envoyé pendant la présentation.</p>
     <ul class="cover-check">
       <li>Projeter cette fenêtre ; ouvrir <b>Notes</b> sur ton écran (touche N) : consignes et tes propres points.</li>
-      <li><b>Suivant</b> (→ ou espace) joue les gestes de l’étape dans l’outil réel : défilement, clics, saisies. Un second appui pendant le geste l’accélère.</li>
+      <li><b>Suivant</b> (→) joue les gestes de l’étape dans l’outil réel : défilement, clics, saisies. Un second appui pendant le geste l’accélère.</li>
+      <li><b>Espace</b>, <b>Pause</b> ou un clic dans l’outil : mode manuel, tu montres toi-même ; <b>Reprendre</b> continue l’animation là où elle s’était arrêtée.</li>
       <li>La légende se déplace à la souris et se replie (–) ; H la masque. Données et documents fictifs.</li>
     </ul>
     <button type="button" class="cover-go" id="start">Démarrer la présentation</button>
@@ -93,7 +96,7 @@
   </div>
 </div>
 
-<script src="parcours.js?v=1.1.0"></script>
-<script src="presentation.js?v=1.1.0"></script>
+<script src="parcours.js?v=1.2.0"></script>
+<script src="presentation.js?v=1.2.0"></script>
 </body>
 </html>

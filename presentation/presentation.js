@@ -13,8 +13,11 @@
     get() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } },
     set(v) { try { localStorage.setItem(KEY, JSON.stringify({ ...store.get(), ...v })); } catch { /* navigation privée */ } }
   };
+  // Nombre de gestes par étape (mesuré sur le parcours complet ; remplacé par la mesure de ce poste après un premier passage).
+  const GESTES = window.PARCOURS_GESTES || {};
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let idx = 0, hidden = false, started = false, startAt = 0, timer = null, running = false, hurry = false, focusEl = null;
+  let idx = 0, hidden = false, started = false, startAt = 0, timer = null, running = false, hurry = false, focusEl = null, paused = false, docked = false;
+  const gest = { done: 0, total: 0 };
   const chan = 'BroadcastChannel' in window ? new BroadcastChannel('qf-presentation') : null;
   const sleep = ms => new Promise(r => setTimeout(r, hurry ? 0 : ms));
 
@@ -35,11 +38,25 @@
       await new Promise(r => setTimeout(r, 120));
     }
   }
+  // Défilement seulement si l'élément n'est pas déjà bien visible (évite les petits défilements inutiles), puis attente
+  // de la fin du défilement (position stable) au lieu d'un délai fixe.
+  async function settle(el) { let last = null; for (let i = 0; i < 40; i++) { await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30))); const y = el.getBoundingClientRect().top; if (last !== null && Math.abs(y - last) < 0.5) return; last = y; } }
+  async function reveal(el) {
+    if (!el?.isConnected) return;
+    const w = el.ownerDocument.defaultView, r = el.getBoundingClientRect(), top = 60, bottom = w.innerHeight - 95, tall = r.height > bottom - top;
+    if (tall ? (r.top >= top && r.top <= w.innerHeight * 0.35) : (r.top >= top && r.bottom <= bottom)) return;
+    try { el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: reduce || hurry ? 'auto' : 'smooth' }); } catch { el.scrollIntoView(); }
+    await settle(el);
+  }
+  // Chaque geste passe par ce point : compteur d'avancement et arrêt en mode manuel (pause).
+  async function gate() {
+    while (paused && !hurry) await new Promise(r => setTimeout(r, 120));
+    gest.done++; broadcast();
+  }
   async function point(el) {
     if (!el) return;
     focusEl = el;
-    try { el.scrollIntoView({ block: 'center', behavior: reduce || hurry ? 'auto' : 'smooth' }); } catch { el.scrollIntoView(); }
-    await sleep(380);
+    await reveal(el);
     const b = toPage(el.getBoundingClientRect());
     cursor.hidden = false;
     cursor.style.transform = `translate(${b.x + Math.min(b.w / 2, 60)}px, ${b.y + b.h / 2}px)`;
@@ -55,17 +72,18 @@
   const fire = (el, type) => el.dispatchEvent(new (el.ownerDocument.defaultView.Event)(type, { bubbles: true }));
   async function fileOf(name) { const b = await (await fetch('demo/' + name)).blob(); return new (W().File)([b], name, { type: b.type }); }
   const api = {
-    find, point, sleep, W, D,
-    async click(sel, opts = {}) { const el = await find(sel); if (!el) return null; await point(el); ripple(); await sleep(120); opts.pointer ? pointerClick(el, opts.event) : el.click(); await sleep(opts.after ?? 450); return el; },
+    find, sleep, W, D,
+    async point(el) { await gate(); await point(el); },
+    async click(sel, opts = {}) { await gate(); const el = await find(sel); if (!el) return null; await point(el); ripple(); await sleep(120); opts.pointer ? pointerClick(el, opts.event) : el.click(); await sleep(opts.after ?? 450); return el; },
     async type(sel, text) {
-      const el = await find(sel); if (!el) return null; await point(el); ripple(); el.focus(); el.value = '';
+      await gate(); const el = await find(sel); if (!el) return null; await point(el); ripple(); el.focus(); el.value = '';
       for (const ch of String(text)) { el.value += ch; fire(el, 'input'); await sleep(35); }
       fire(el, 'change'); el.blur?.(); await sleep(250); return el;
     },
-    async select(sel, value) { const el = await find(sel); if (!el) return null; await point(el); ripple(); el.value = value; fire(el, 'change'); fire(el, 'input'); await sleep(450); return el; },
-    async check(sel, on = true) { const el = await find(sel); if (!el) return null; await point(el); if (el.checked !== on) { ripple(); el.click(); } await sleep(350); return el; },
+    async select(sel, value) { await gate(); const el = await find(sel); if (!el) return null; await point(el); ripple(); el.value = value; fire(el, 'change'); fire(el, 'input'); await sleep(450); return el; },
+    async check(sel, on = true) { await gate(); const el = await find(sel); if (!el) return null; await point(el); if (el.checked !== on) { ripple(); el.click(); } await sleep(350); return el; },
     async drop(inputSel, zoneSel, name) {
-      const zone = await find(zoneSel); await point(zone); ripple();
+      await gate(); const zone = await find(zoneSel); await point(zone); ripple();
       const inp = D().querySelector(inputSel), dt = new (W().DataTransfer)(); dt.items.add(await fileOf(name));
       inp.files = dt.files; fire(inp, 'change'); await sleep(900); return zone;
     },
@@ -77,11 +95,13 @@
     const done = new Set(store.get().done || []);
     if (done.has(s.key)) return;               // un geste déjà joué n'est pas rejoué (pas de doublon dans l'outil)
     running = true; hurry = false; document.body.classList.add('playing');
+    gest.done = 0; gest.total = (store.get().gcount || {})[s.key] || GESTES[s.title] || 0; broadcast();
     try { await s.actions(api); } catch (e) { console.warn('Présentation : geste interrompu', e); toast('Geste non joué entièrement : le faire à la main si besoin.'); }
-    done.add(s.key); store.set({ done: [...done] });
+    done.add(s.key); store.set({ done: [...done], gcount: { ...(store.get().gcount || {}), [s.key]: gest.done } });
+    gest.total = gest.done;
     running = false; hurry = false; document.body.classList.remove('playing');
     setTimeout(() => { cursor.hidden = true; }, 900);
-    place(true);
+    broadcast(); if (!paused) place(true);
   }
 
   /* ---------- Légende (petite, déplaçable, repliable) et surligneur ---------- */
@@ -95,7 +115,8 @@
     $('cPrev').disabled = idx === 0;
     $('barChap').textContent = c.title; $('barStep').textContent = s.title;
     [...$('dots').children].forEach((li, i) => { li.className = i < s.ci ? 'done' : i === s.ci ? 'now' : ''; });
-    focusEl = null; place(true); broadcast();
+    focusEl = null; docked = false; gest.done = 0; gest.total = s.actions ? ((store.get().gcount || {})[s.key] || GESTES[s.title] || 0) : 0;
+    place(true); broadcast();
   }
   function targetOf(s) {
     const d = D(); if (!d) return null;
@@ -106,9 +127,10 @@
     if (!started) return;
     const s = flat[idx]; if (!s) return;
     cap.hidden = hidden;
+    if (paused) { mark.classList.remove('on'); return; }
     const el = targetOf(s);
     if (!el) { mark.classList.remove('on'); dock(null); return; }
-    if (scroll && !running) { try { el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); } catch {} }
+    if (scroll && !running) reveal(el);
     const fr = tool.getBoundingClientRect(), r = el.getBoundingClientRect(), pad = 6;
     const box = { x: fr.left + r.left - pad, y: Math.max(fr.top + 2, fr.top + r.top - pad), w: r.width + pad * 2, h: 0 };
     box.h = Math.min(fr.top + r.top + r.height + pad, fr.bottom - 2) - box.y;
@@ -119,6 +141,8 @@
   // La légende se range dans le coin qui masque le moins la zone surlignée (sauf si on l'a déplacée à la main).
   function dock(box) {
     if (hidden || cap.dataset.moved === '1') return;
+    if (running && docked) return;            // la légende ne saute pas d'un coin à l'autre pendant les gestes
+    docked = true;
     const fr = tool.getBoundingClientRect(), m = 12, cw = cap.offsetWidth, ch = cap.offsetHeight;
     const corners = [[fr.right - cw - m, fr.bottom - ch - m], [fr.left + m, fr.bottom - ch - m], [fr.right - cw - m, fr.top + m], [fr.left + m, fr.top + m]];
     const over = ([x, y]) => !box ? 0 : Math.max(0, Math.min(x + cw, box.x + box.w) - Math.max(x, box.x)) * Math.max(0, Math.min(y + ch, box.y + box.h) - Math.max(y, box.y));
@@ -141,8 +165,24 @@
     render();
     if (playIt) { await play(flat[idx]); render(); }
   }
-  function next() { if (running) { hurry = true; return; } if (idx === flat.length - 1) { openDemo(); return; } goTo(idx + 1, true); }
-  function prev() { if (running) { hurry = true; return; } goTo(idx - 1, false); }
+  function next() {
+    if (paused) setPaused(false);
+    if (running) { hurry = true; return; }
+    if (idx === flat.length - 1) { openDemo(); return; } goTo(idx + 1, true);
+  }
+  function prev() { if (paused) setPaused(false); if (running) { hurry = true; return; } goTo(idx - 1, false); }
+  // Mode manuel : pause (espace, bouton) ou clic ailleurs que sur la légende. Les gestes s'arrêtent entre deux gestes ;
+  // « Reprendre » les continue là où ils en étaient, ou revient simplement sur la zone de l'étape.
+  function setPaused(on) {
+    if (!started || paused === on) return;
+    paused = on; document.body.classList.toggle('manual', on);
+    $('pauseBtn').textContent = on ? 'Reprendre' : 'Pause'; $('pauseBtn').setAttribute('aria-pressed', String(on));
+    $('cPause').hidden = !on;
+    if (on) { mark.classList.remove('on'); cursor.hidden = true; }
+    else { if (running) cursor.hidden = false; else place(true); }
+    broadcast();
+  }
+  const togglePause = () => setPaused(!paused);
   function replay() { const s = flat[idx]; const done = new Set(store.get().done || []); done.delete(s.key); store.set({ done: [...done] }); play(s).then(render); }
   function toggleHide(force) { hidden = typeof force === 'boolean' ? force : !hidden; $('hide').setAttribute('aria-pressed', String(hidden)); $('hide').textContent = hidden ? 'Afficher' : 'Masquer'; place(false); }
 
@@ -161,11 +201,13 @@
   function broadcast() {
     if (!chan || !started) return;
     const s = flat[idx], n = flat[idx + 1];
-    chan.postMessage({ type: 'state', key: s.key, chap: P[s.ci].title, title: s.title, notes: s.notes || '', do: s.do || '', next: n ? `${P[n.ci].title} — ${n.title}` : 'Fin : questions, puis Démo → retirer les opérations', idx, count: flat.length, startAt, plannedEnd: plannedEnd(s.ci), total, running });
+    const did = new Set(store.get().done || []).has(s.key);
+    const anim = !s.actions ? 'aucune' : paused ? (running ? 'en pause (mode manuel)' : 'mode manuel') : running ? 'en cours' : did ? 'terminée' : 'à jouer (Suivant)';
+    chan.postMessage({ type: 'state', anim, gDone: running ? gest.done : did ? gest.total : 0, gTotal: gest.total, paused, hasActions: !!s.actions, key: s.key, chap: P[s.ci].title, title: s.title, notes: s.notes || '', do: s.do || '', next: n ? `${P[n.ci].title} — ${n.title}` : 'Fin : questions, puis Démo → retirer les opérations', idx, count: flat.length, startAt, plannedEnd: plannedEnd(s.ci), total, running });
   }
   chan?.addEventListener('message', e => {
     const m = e.data || {};
-    if (m.type === 'hello') broadcast(); else if (m.type === 'next') next(); else if (m.type === 'prev') prev(); else if (m.type === 'hide') toggleHide(); else if (m.type === 'replay') replay();
+    if (m.type === 'hello') broadcast(); else if (m.type === 'next') next(); else if (m.type === 'prev') prev(); else if (m.type === 'hide') toggleHide(); else if (m.type === 'replay') replay(); else if (m.type === 'pause') togglePause();
   });
   function openNotes() { const w = window.open('notes.html', 'qf_notes', 'width=780,height=680'); if (!w) toast('Fenêtre bloquée : autorise les fenêtres surgissantes pour ce site.'); }
 
@@ -209,7 +251,7 @@
   $('mSend').addEventListener('click', () => sendMail());
   $('mAttach').addEventListener('click', () => attachZip());
   $('mClose').addEventListener('click', () => { $('mail').hidden = true; $('fakeDl').hidden = true; });
-  api.fakeSend = fakeSend; api.sendMail = sendMail;
+  api.fakeSend = fakeSend; api.sendMail = async () => { await gate(); await sendMail(); };
 
   // Garde-fous dans l'outil : envoi simulé, envoi groupé bloqué, alertes en bandeau (une alerte bloquerait la démonstration).
   function guardTool() {
@@ -220,6 +262,9 @@
     }, true);
     try { w.alert = msg => toast(String(msg)); } catch {}
     d.addEventListener('scroll', () => { if (!running) place(false); }, true);
+    // Un vrai clic (pas un geste joué, qui n'est pas « isTrusted ») dans l'outil : mode manuel. Molette pendant un geste : idem.
+    d.addEventListener('pointerdown', e => { if (e.isTrusted && started) setPaused(true); }, true);
+    d.addEventListener('wheel', e => { if (e.isTrusted && running) setPaused(true); }, { capture: true, passive: true });
     w.addEventListener('resize', () => place(false));
   }
   tool.addEventListener('load', () => { guardTool(); if (started) render(); });
@@ -273,12 +318,16 @@
   function onKey(e) {
     const t = e.target, tag = (t?.tagName || '').toLowerCase();
     if (!started || e.metaKey || e.ctrlKey || e.altKey || ['input', 'textarea', 'select'].includes(tag) || t?.isContentEditable) return;
-    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); next(); }
+    if (e.key === ' ' || e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); }
+    else if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
     else if (e.key === 'h' || e.key === 'H') toggleHide();
     else if (e.key === 'n' || e.key === 'N') openNotes();
   }
   document.addEventListener('keydown', onKey);
+  // Clic ailleurs que sur la légende, la barre de commandes ou une fenêtre de la présentation : mode manuel.
+  document.addEventListener('pointerdown', e => { if (!started || !e.isTrusted || e.target.closest('#cap, .bar, dialog, #mail, #fakeDl, #cover')) return; setPaused(true); }, true);
+  $('pauseBtn').onclick = togglePause; $('cResume').onclick = () => setPaused(false);
   tool.addEventListener('load', () => { try { D().addEventListener('keydown', e => { if (D().activeElement === D().body || !D().activeElement) onKey(e); }); } catch {} });
   window.addEventListener('resize', () => place(false));
   if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) window.__qfQA = { next, prev, goTo, get idx() { return idx; }, get running() { return running; }, flat, start };
