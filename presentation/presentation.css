@@ -124,3 +124,9 @@ body.playing .c-btn#cNext::after{content:" ⏩"}
 body.manual .cap{border-top-color:#c2410c}
 body.manual .mark{opacity:0}
 #pauseBtn[aria-pressed="true"]{background:var(--marker);color:var(--ink)}
+
+/* 1.4.0 — légende dans la barre latérale de l'outil */
+.cap.in-side{overflow:auto;box-shadow:0 6px 18px rgba(23,63,53,.16);padding:8px 12px 10px;transition:none}
+.cap.in-side h2{font-size:16.5px}
+.cap.in-side .c-text{font-size:13.5px;line-height:1.42}
+.cap.in-side .c-btn{padding:4px 10px;font-size:13px}

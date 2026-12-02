@@ -1,0 +1,88 @@
+{
+ "format": "prestaterre-ptdraft-v1",
+ "meta": {
+  "id": "op-1796225668375-3dreg7",
+  "contractNumber": "00099996",
+  "operationNumber": "OPE-099996",
+  "city": "Val-Fictif",
+  "updatedAt": "2026-12-02T15:34:30.954Z",
+  "progress": 85
+ },
+ "state": {
+  "version": "0.58",
+  "savedAt": "2026-12-02T15:34:30.954Z",
+  "currentStep": 6,
+  "forms": {
+   "contractNumber": "00099996",
+   "operationNumber": "OPE-099996",
+   "city": "Val-Fictif",
+   "attachDpgfConsent": true,
+   "dpgfVisualFile": "",
+   "dpgfManualAmount": "",
+   "dpgfFreeLotLabel": "",
+   "dpgfManualCategory": "Travaux",
+   "dpgfManualComment": "",
+   "sheetPasteInput": "",
+   "excelSheetPicker": "",
+   "attachExcelConsent": true,
+   "sheetHighlightFreeLotLabel": "",
+   "sheetAllocationLot": "Travaux",
+   "sheetCustomLabel": "",
+   "sheetHighlightComment": "",
+   "coverage": "",
+   "missingKnown": "",
+   "missingComment": "",
+   "finalCost": "",
+   "sameAsDetailed": false,
+   "controlComment": "",
+   "aidsStatus": "no",
+   "aidsDwellings": "",
+   "aidsComment": "",
+   "siapNumber": "",
+   "finalComment": "",
+   "authorityConfirm": true,
+   "privacyConfirm": true
+  },
+  "dpgfAnalyses": [],
+  "sheetAllocations": [],
+  "manualAllocations": [
+   {
+    "id": 1,
+    "category": "Travaux",
+    "lot": "1.1. Terrassement",
+    "lots": [
+     "1.1. Terrassement"
+    ],
+    "amount": 185000,
+    "comment": ""
+   },
+   {
+    "id": 2,
+    "category": "Travaux",
+    "lot": "1.2. Fondations et soubassement",
+    "lots": [
+     "1.2. Fondations et soubassement"
+    ],
+    "amount": 412000,
+    "comment": ""
+   },
+   {
+    "id": 3,
+    "category": "Maîtrise d'œuvre",
+    "lot": "Architecte",
+    "lots": [
+     "Architecte"
+    ],
+    "amount": 96000,
+    "comment": ""
+   }
+  ],
+  "manualDrafts": [],
+  "aidRows": [],
+  "financeSourceMode": "manual",
+  "legalConsentTimestamp": "2026-12-02T15:34:30.653Z",
+  "sentInfo": null,
+  "sendHistory": []
+ },
+ "files": []
+}

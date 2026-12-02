@@ -1,0 +1,88 @@
+{
+ "format": "prestaterre-ptdraft-v1",
+ "meta": {
+  "id": "op-1796225671473-8is7x2",
+  "contractNumber": "00099995",
+  "operationNumber": "OPE-099995",
+  "city": "Mont-Fictif",
+  "updatedAt": "2026-12-02T15:34:34.037Z",
+  "progress": 85
+ },
+ "state": {
+  "version": "0.58",
+  "savedAt": "2026-12-02T15:34:34.037Z",
+  "currentStep": 6,
+  "forms": {
+   "contractNumber": "00099995",
+   "operationNumber": "OPE-099995",
+   "city": "Mont-Fictif",
+   "attachDpgfConsent": true,
+   "dpgfVisualFile": "",
+   "dpgfManualAmount": "",
+   "dpgfFreeLotLabel": "",
+   "dpgfManualCategory": "Travaux",
+   "dpgfManualComment": "",
+   "sheetPasteInput": "",
+   "excelSheetPicker": "",
+   "attachExcelConsent": true,
+   "sheetHighlightFreeLotLabel": "",
+   "sheetAllocationLot": "Travaux",
+   "sheetCustomLabel": "",
+   "sheetHighlightComment": "",
+   "coverage": "",
+   "missingKnown": "",
+   "missingComment": "",
+   "finalCost": "",
+   "sameAsDetailed": false,
+   "controlComment": "",
+   "aidsStatus": "no",
+   "aidsDwellings": "",
+   "aidsComment": "",
+   "siapNumber": "",
+   "finalComment": "",
+   "authorityConfirm": true,
+   "privacyConfirm": true
+  },
+  "dpgfAnalyses": [],
+  "sheetAllocations": [],
+  "manualAllocations": [
+   {
+    "id": 4,
+    "category": "Travaux",
+    "lot": "0.3. Installation de chantier",
+    "lots": [
+     "0.3. Installation de chantier"
+    ],
+    "amount": 42000,
+    "comment": ""
+   },
+   {
+    "id": 5,
+    "category": "Travaux",
+    "lot": "1.1. Terrassement",
+    "lots": [
+     "1.1. Terrassement"
+    ],
+    "amount": 128500,
+    "comment": ""
+   },
+   {
+    "id": 6,
+    "category": "Maîtrise d'œuvre",
+    "lot": "Architecte",
+    "lots": [
+     "Architecte"
+    ],
+    "amount": 61000,
+    "comment": ""
+   }
+  ],
+  "manualDrafts": [],
+  "aidRows": [],
+  "financeSourceMode": "manual",
+  "legalConsentTimestamp": "2026-12-02T15:34:33.735Z",
+  "sentInfo": null,
+  "sendHistory": []
+ },
+ "files": []
+}

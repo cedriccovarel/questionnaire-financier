@@ -168,8 +168,21 @@
     if (redock) dock(box);
   }
   // La légende se range dans le coin qui masque le moins la zone surlignée (sauf si on l'a déplacée à la main).
+  // Légende rangée dans la zone blanche de la barre latérale de l'outil (sous « Validation ») tant qu'elle est affichée :
+  // elle ne bouge plus et ne masque rien. Sur « Mes opérations » (pas de barre latérale) : coin le moins gênant.
+  function sideZone() {
+    const d = D(); if (!d || workspaceShown()) return null;
+    const steps = d.getElementById('steps'), aside = steps?.closest('aside'); if (!visible(steps) || !visible(aside)) return null;
+    const fr = tool.getBoundingClientRect(), ar = aside.getBoundingClientRect(), sr = steps.getBoundingClientRect();
+    const z = { x: fr.left + ar.left + 10, y: fr.top + sr.bottom + 14, w: ar.width - 20 }; z.h = fr.top + ar.bottom - 10 - z.y;
+    return z.w >= 180 && z.h >= 120 ? z : null;
+  }
   function dock(box) {
     if (hidden || cap.dataset.moved === '1') return;
+    const z = sideZone();
+    cap.classList.toggle('in-side', !!z);
+    if (z) { Object.assign(cap.style, { left: z.x + 'px', top: z.y + 'px', width: z.w + 'px', maxHeight: z.h + 'px' }); return; }
+    cap.style.width = ''; cap.style.maxHeight = '';
     if (running && docked) return;            // la légende ne saute pas d'un coin à l'autre pendant les gestes
     docked = true;
     const fr = tool.getBoundingClientRect(), m = 12, cw = cap.offsetWidth, ch = cap.offsetHeight;
@@ -257,10 +270,31 @@
     // Téléchargement factice : aucun fichier n'est écrit (rien ne s'accumule d'une répétition à l'autre).
     const dl = $('fakeDl'); $('dlName').textContent = zipName; dl.hidden = false; dl.classList.remove('done'); await sleep(900); dl.classList.add('done');
     if (status) { status.className = 'send-status alert ok'; status.innerHTML = `<strong>Dossier prêt.</strong> Le fichier <code>${mailEsc(zipName)}</code> vient d’être téléchargé et Gmail s’ouvre avec le destinataire, l’objet et le message préremplis.<br><strong>Dernière étape :</strong> ajoutez simplement le ZIP téléchargé en pièce jointe puis cliquez sur Envoyer.`; }
+    mailMode = { kind: 'single' };
+    openMail(subject, body);
+  }
+  let mailMode = { kind: 'single' };
+  function openMail(subject, body) {
     $('mTo').textContent = recipient(); $('mSubject').textContent = subject; $('mBody').textContent = body || '(message prérempli par le questionnaire)';
     $('mAttach').innerHTML = '<span class="m-drop">Glisser ici le ZIP téléchargé</span>'; $('mSent').hidden = true;
-    $('mail').hidden = false; await sleep(250);
+    $('mail').hidden = false;
     toast('Simulation : téléchargement et messagerie factices. Aucun fichier écrit, aucun e-mail envoyé.');
+  }
+  // Envoi groupé simulé : mêmes contenus que l'outil (ZIP groupé, objet « N opérations », message listant les opérations).
+  async function fakeBatchSend() {
+    const w = W(), d = D(), ids = [...d.querySelectorAll('[data-batch-op]:checked')].map(x => x.dataset.batchOp), status = d.getElementById('batchSendStatus');
+    if (!ids.length) { toast('Cocher d’abord les opérations à envoyer.'); return; }
+    if (status) status.textContent = 'Préparation des opérations…';
+    let zipName = `Questionnaires_financiers_${ids.length}_operations.zip`, subject = `Questionnaire financier Prestaterre - ${ids.length} opérations`, body = '';
+    try {
+      const pack = await w.buildBatchMailZip(ids, m => { if (status) status.textContent = m; });
+      zipName = pack.zipName; body = w.buildBatchMailBody(pack);
+      for (const sc of d.scripts) { const m = /PRESTATERRE_MAIL_SUBJECT_PREFIX\s*=\s*"([^"]+)"/.exec(sc.textContent || ''); if (m) { subject = `${m[1]} - ${ids.length} opération${ids.length > 1 ? 's' : ''}`; break; } }
+    } catch (e) { console.warn('Présentation : ZIP groupé non construit, valeurs génériques', e); }
+    const dl = $('fakeDl'); $('dlName').textContent = zipName; dl.hidden = false; dl.classList.remove('done'); await sleep(900); dl.classList.add('done');
+    if (status) { status.className = 'batch-send-status ok'; status.innerHTML = `ZIP groupé téléchargé : <strong>${mailEsc(zipName)}</strong>. Ajoutez-le au message avant envoi.`; }
+    mailMode = { kind: 'batch', ids };
+    openMail(subject, body);
   }
   async function attachZip() {
     const from = $('fakeDl').getBoundingClientRect(), to = $('mAttach').getBoundingClientRect();
@@ -273,20 +307,26 @@
     const b = $('mSend').getBoundingClientRect(); await moveCursor(b.left + 30, b.top + b.height / 2); ripple();
     $('mSent').hidden = false; await sleep(1100);
     $('mail').hidden = true; $('fakeDl').hidden = true; hideCursorSoon(600);
-    try { await W().markCurrentOperationSent('unitaire'); } catch (e) { console.warn('Présentation : marquage « envoyée » non fait', e); }
-    toast('Message envoyé (simulation). L’opération est marquée « Déjà envoyée ».');
+    if (mailMode.kind === 'batch') {
+      try { await W().markOperationsSent(mailMode.ids, 'groupé'); await W().renderWorkspace(); } catch (e) { console.warn('Présentation : marquage groupé non fait', e); }
+      try { D().querySelector('#batchSendModal [data-batch-close]')?.click(); } catch {}
+      toast(`Message envoyé (simulation). ${mailMode.ids.length} opérations marquées « Déjà envoyée ».`);
+    } else {
+      try { await W().markCurrentOperationSent('unitaire'); } catch (e) { console.warn('Présentation : marquage « envoyée » non fait', e); }
+      toast('Message envoyé (simulation). L’opération est marquée « Déjà envoyée ».');
+    }
   }
   $('mSend').addEventListener('click', () => sendMail());
   $('mAttach').addEventListener('click', () => attachZip());
   $('mClose').addEventListener('click', () => { $('mail').hidden = true; $('fakeDl').hidden = true; });
-  api.fakeSend = fakeSend; api.sendMail = async () => { await gate(); await sendMail(); };
+  api.fakeSend = fakeSend; api.fakeBatchSend = fakeBatchSend; api.sendMail = async () => { await gate(); await sendMail(); };
 
   // Garde-fous dans l'outil : envoi simulé, envoi groupé bloqué, alertes en bandeau (une alerte bloquerait la démonstration).
   function guardTool() {
     const d = D(), w = W(); if (!d || d.__qfGuard) return; d.__qfGuard = true;
     d.addEventListener('click', e => {
       if (e.target.closest?.('#submitBtn')) { e.preventDefault(); e.stopImmediatePropagation(); fakeSend(); return; }
-      if (e.target.closest?.('#batchMailClientBtn, #batchGmailBtn')) { e.preventDefault(); e.stopImmediatePropagation(); toast('Présentation : l’envoi groupé n’est pas joué. Il prépare un ZIP par opération et ouvre la messagerie, comme l’envoi unitaire.'); }
+      if (e.target.closest?.('#batchMailClientBtn, #batchGmailBtn')) { e.preventDefault(); e.stopImmediatePropagation(); fakeBatchSend(); }
     }, true);
     try { w.alert = msg => toast(String(msg)); } catch {}
     // (le cadre suit le défilement image par image : voir follow)

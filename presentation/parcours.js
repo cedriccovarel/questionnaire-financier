@@ -3,7 +3,7 @@
  * actions(api) : gestes joués dans l'outil réel (curseur visible) ; target : zone surlignée après les gestes.
  * Toutes les valeurs et tous les documents sont FICTIFS. */
 // Nombre de gestes de chaque étape (mesuré sur le parcours complet) : avancement de l'animation dans les notes.
-window.PARCOURS_GESTES = {"Importer une liste d’opérations":2,"Ouvrir une opération":1,"Déjà rempli par la liste":1,"Un seul geste à retenir":1,"Déposer le DPGF":3,"Surligner le montant, puis le lot":9,"Les lignes retenues":1,"Un tableur, formules comprises":2,"Désigner les colonnes":4,"Cocher les lignes à retenir":6,"Plusieurs classeurs":2,"Maîtrise d’œuvre : postes prêts à cocher":6,"Valider la donnée":1,"Travaux : tous les postes disponibles":6,"Valider : la ligne rejoint le récapitulatif":2,"Tout au même endroit":1,"Corriger une catégorie":1,"Le coût, par catégorie":1,"Ce que représente le total":3,"Des aides ont-elles été mobilisées ?":3,"Une subvention en %":5,"Par logement, et un prêt":19,"La stratégie de financement":1,"Tout vérifier sur une page":2,"Deux confirmations, puis l’envoi":3,"Joindre le ZIP et envoyer":1,"L’opération est marquée envoyée":2};
+window.PARCOURS_GESTES = {"Importer une liste d’opérations": 2, "Ouvrir une opération": 1, "Déjà rempli par la liste": 1, "Un seul geste à retenir": 1, "Déposer le DPGF": 3, "Surligner le montant, puis le lot": 9, "Les lignes retenues": 1, "Un tableur, formules comprises": 2, "Désigner les colonnes": 4, "Cocher les lignes à retenir": 6, "Plusieurs classeurs": 2, "Maîtrise d’œuvre : postes prêts à cocher": 6, "Valider la donnée": 1, "Travaux : tous les postes disponibles": 6, "Valider : la ligne rejoint le récapitulatif": 2, "Tout au même endroit": 1, "Corriger une catégorie": 1, "Le coût, par catégorie": 1, "Ce que représente le total": 3, "Des aides ont-elles été mobilisées ?": 3, "Une subvention en %": 5, "Par logement, et un prêt": 19, "La stratégie de financement": 1, "Tout vérifier sur une page": 2, "Deux confirmations, puis l’envoi": 3, "Joindre le ZIP et envoyer": 1, "L’opération est marquée envoyée": 2, "Une saisie en double": 6, "Le doublon est signalé": 1, "Supprimer la ligne en trop": 2, "D’autres opérations prêtes": 2, "Envoi groupé : choisir les opérations": 3, "Un seul ZIP, un seul message": 2};
 (function () {
   const lastCard = (d, host, cls) => [...d.querySelectorAll(`${host} ${cls}`)].pop();
   const inCard = (host, cls, sel) => d => lastCard(d, host, cls)?.querySelector(sel);
@@ -77,7 +77,7 @@ window.PARCOURS_GESTES = {"Importer une liste d’opérations":2,"Ouvrir une op�
     ]
   },
   {
-    title: '3 · Données financières : PDF', minutes: 4.5,
+    title: '3 · Données financières : PDF', minutes: 4,
     steps: [
       { title: 'Déposer le DPGF', target: '#dpgfDropZone',
         text: '<p>On dépose un ou plusieurs PDF. Un PDF scanné est lu par reconnaissance de caractères.</p>',
@@ -110,7 +110,7 @@ window.PARCOURS_GESTES = {"Importer une liste d’opérations":2,"Ouvrir une op�
     ]
   },
   {
-    title: '3 · Données financières : Excel', minutes: 4.5,
+    title: '3 · Données financières : Excel', minutes: 4,
     steps: [
       { title: 'Un tableur, formules comprises', target: '#excelDropZone',
         text: '<p>On dépose un classeur (ou on colle un tableau). Les formules sont recalculées, toutes les feuilles sont lisibles.</p>',
@@ -178,15 +178,33 @@ window.PARCOURS_GESTES = {"Importer une liste d’opérations":2,"Ouvrir une op�
       { title: 'Valider : la ligne rejoint le récapitulatif', target: '#financialRecapWrap',
         text: '<p>Deux postes manuels validés : maîtrise d’œuvre et désamiantage.</p>',
         do: 'Suivant valide la donnée Travaux.',
-        actions: async api => { await api.click(manual('.validateManualDraft'), { after: 700 }); await api.point(await api.find('#financialRecapWrap')); } }
+        actions: async api => { await api.click(manual('.validateManualDraft'), { after: 700 }); await api.point(await api.find('#financialRecapWrap')); } },
+      { title: 'Une saisie en double', target: '#financialRecapDupAlert',
+        text: '<p>Erreur fréquente : une ligne déjà reprise du PDF est ressaisie à la main. L’outil la repère aussitôt.</p>',
+        do: 'Suivant ressaisit à la main « Lot 02 Gros œuvre », 701 400 € (déjà saisi depuis le PDF) et valide.',
+        notes: '<p>Même lot et même montant = « Doublon probable » ; même montant sur un autre lot = « Montant identique ». Rien n’est supprimé automatiquement.</p>',
+        actions: async api => {
+          await api.click('#addManualDraft');
+          await api.select(manual('.manualCategory'), 'Travaux');
+          await api.click(manual('.manual-multiselect summary'), { after: 500 });
+          await api.type(manual('.manualCustomPost'), 'Lot 02 Gros œuvre');
+          await api.type(manual('.manualAmount'), '701400');
+          await api.click(manual('.validateManualDraft'), { after: 800 });
+          await api.point(await api.find('#financialRecapDupAlert'));
+        } }
     ]
   },
   {
-    title: '3 · Récapitulatif', minutes: 1.5,
+    title: '3 · Récapitulatif', minutes: 2,
     steps: [
-      { title: 'Tout au même endroit', target: '#financialRecapWrap',
-        text: '<p>Toutes les lignes validées, quelle que soit leur source. Les doublons probables sont signalés.</p>',
-        actions: async api => { await api.point(await api.find('#financialRecapWrap')); } },
+      { title: 'Le doublon est signalé', target: d => d.querySelector('#financialRecapBody tr.recap-row-dup'),
+        text: '<p>Les deux lignes en cause sont marquées « Doublon probable » dans le récapitulatif.</p>',
+        actions: async api => { await api.point(await api.find(d => d.querySelector('#financialRecapBody tr.recap-row-dup'))); } },
+      { title: 'Supprimer la ligne en trop', target: '#financialRecapWrap',
+        text: '<p>Un clic sur <b>×</b> retire la ligne en trop. L’alerte disparaît, le total est corrigé.</p>',
+        do: 'Suivant supprime la ligne saisie à la main (×).',
+        notes: '<p>Une ligne ne se supprime que par son ×, jamais automatiquement : si les deux montants sont justifiés (deux tranches), on les garde.</p>',
+        actions: async api => { await api.click(d => (d => [...d.querySelectorAll('#financialRecapBody tr')].find(tr => tr.dataset.key?.startsWith('manual:') && /Lot 02 Gros/.test(tr.innerText)))(d)?.querySelector('.recap-delete'), { after: 800 }); await api.point(await api.find('#financialRecapWrap')); } },
       { title: 'Corriger une catégorie', target: recapSelect('TOTAL LOT 01'), expand: 'tr',
         text: '<p>Une ligne mal classée se corrige ici, sans la ressaisir. Une ligne ne se supprime que par son <b>×</b>.</p>',
         do: 'Suivant reclasse la ligne « Installation de chantier » en « Autres ».',
@@ -213,7 +231,7 @@ window.PARCOURS_GESTES = {"Importer une liste d’opérations":2,"Ouvrir une op�
     ]
   },
   {
-    title: '5 · Aides mobilisées', minutes: 4,
+    title: '5 · Aides mobilisées', minutes: 3.5,
     steps: [
       { title: 'Des aides ont-elles été mobilisées ?', target: '#aidsStatus', expand: '.grid',
         text: '<p>Oui, en cours, non, non connu. Le nombre de logements sert aux montants par logement.</p>',
@@ -262,14 +280,40 @@ window.PARCOURS_GESTES = {"Importer une liste d’opérations":2,"Ouvrir une op�
     ]
   },
   {
-    title: 'Après l’envoi · Questions', minutes: 1,
+    title: 'Après l’envoi · Envoi groupé · Questions', minutes: 2,
     steps: [
       { title: 'L’opération est marquée envoyée', target: opCard('OPE-099999'),
         text: '<p>La tuile passe en « Déjà envoyée ». Le crayon permet de corriger ; il faudra alors renvoyer.</p>',
         do: 'Suivant clique « Enregistrer et revenir ».',
         actions: async api => { await api.click('#nextBtn', { after: 1200 }); await api.point(await api.find(opCard('OPE-099999'))); } },
-      { title: 'Merci. Vos questions ?', target: '#batchSendBtn',
-        text: '<p>« Envoyer par mail » regroupe plusieurs opérations prêtes en un seul envoi.</p>',
+      { title: 'D’autres opérations prêtes', target: '#operationsGrid',
+        text: '<p>Deux autres opérations sont « Prêtes à envoyer » (ici reprises de brouillons).</p>',
+        do: 'Suivant importe deux brouillons fictifs prêts à l’envoi : OPE-099996 et OPE-099995.',
+        notes: '<p>« Importer un brouillon » reprend un fichier .ptdraft ou le JSON du questionnaire, par exemple préparé par un collègue.</p>',
+        actions: async api => {
+          await api.point(await api.find('#importDraftBtn')); api.tap();
+          for (const f of ['Brouillon_fictif_OPE-099996.json', 'Brouillon_fictif_OPE-099995.json']) { await api.W().importDraftFile(await api.fileOf(f)); await api.sleep(500); }
+          await api.point(await api.find('#operationsGrid'));
+        } },
+      { title: 'Envoi groupé : choisir les opérations', target: '#batchSendModal .workspace-modal-card',
+        text: '<p>« Envoyer par mail » liste les opérations prêtes ; on coche celles à envoyer ensemble.</p>',
+        do: 'Suivant ouvre l’envoi groupé et coche les deux opérations prêtes.',
+        notes: '<p>Seules les opérations avec données financières et les deux confirmations sont cochables ; les opérations déjà envoyées sont grisées.</p>',
+        actions: async api => {
+          await api.click('#batchSendBtn', { after: 900 });
+          for (const code of ['OPE-099996', 'OPE-099995']) await api.check(d => [...d.querySelectorAll('[data-batch-op]')].find(c => !c.disabled && (c.closest('label, tr, li, div')?.innerText || '').includes(code)));
+        } },
+      { title: 'Un seul ZIP, un seul message', target: '#batchSendModal .workspace-modal-card',
+        text: '<p>Un ZIP regroupe les dossiers ; le message liste les opérations incluses.</p>',
+        do: 'Suivant clique « Gmail » : téléchargement et messagerie simulés, puis joint le ZIP et envoie.',
+        actions: async api => {
+          await api.click('#batchGmailBtn', { after: 300 });
+          for (let i = 0; i < 50 && document.getElementById('mail').hidden; i++) await new Promise(r => setTimeout(r, 200));
+          await api.sleep(1200);
+          if (!document.getElementById('mail').hidden) await api.sendMail();
+        } },
+      { title: 'Merci. Vos questions ?', target: '#operationsGrid',
+        text: '<p>Les opérations envoyées sont grisées « Déjà envoyée » dans Mes opérations.</p>',
         notes: '<p>Fin : menu Démo → « Retirer ces opérations de ce navigateur ».</p>' }
     ]
   }
