@@ -1,175 +1,275 @@
-/* Parcours guidé du questionnaire financier — contenu (texte projeté, action de l'orateur, notes orateur).
- * Chaque étape : target = sélecteur dans l'outil réel (surligné) ; need = état à préparer :
- *   'workspace' (écran Mes opérations), un numéro d'étape 1–6 (une opération doit être ouverte) ;
- * source = mode de l'étape 3 (pdf / excel / manual). Valeurs de démonstration : toutes FICTIVES. */
-window.PARCOURS = [
-{
-  title: 'Pourquoi ce questionnaire', minutes: 2,
-  steps: [
-    { title: 'Ce que nous collectons, et pourquoi',
-      text: '<p>Pour chaque opération certifiée : <b>ce qu’elle a coûté</b> et <b>comment elle a été financée</b>.</p><p>Ces données alimentent l’Observatoire : coût d’une opération performante, poids des aides, stratégies de financement.</p>',
-      notes: '<p>Accroche : « Vous savez ce que coûte une opération performante ; nous, nous voulons pouvoir le montrer, chiffres à l’appui, sans exposer vos données individuelles. »</p><p>Annoncer le plan : 6 étapes, une opération fictive remplie en direct, l’envoi, puis les questions.</p>' },
-    { title: 'Vos documents restent chez vous',
-      text: '<p>Tout est traité <b>dans votre navigateur</b>. Aucun document n’est envoyé pendant la saisie.</p><p>Les fichiers sources ne partent qu’à l’envoi final, et seulement si vous l’autorisez, fichier par fichier.</p>',
-      notes: '<p>Point clé pour le public (direction financière, juridique) : traitement local, brouillons enregistrés dans le navigateur, consentement explicite à la transmission. Le lien « Confidentialité des données financières » ouvre la notice.</p>' }
-  ]
-},
-{
-  title: 'Mes opérations', minutes: 2,
-  steps: [
-    { target: '#workspaceHome .workspace-head', need: 'workspace',
-      title: 'Un tableau de bord de vos opérations',
-      text: '<p>Une tuile par opération : avancement, état (« Prête à envoyer », « Déjà envoyée »…).</p><p>Tout reste enregistré dans ce navigateur : vous pouvez fermer et reprendre plus tard.</p>',
-      notes: '<p>Montrer la barre d’actions : Nouvelle opération, Importer une liste Excel (création de plusieurs opérations à partir d’une liste de contrats), Importer un brouillon (fichier .ptdraft ou JSON), Envoyer par mail (envoi groupé).</p>' },
-    { target: '#importIdListHome', need: 'workspace',
-      title: 'Plusieurs opérations d’un coup',
-      text: '<p>Une liste Excel de contrats et d’opérations crée toutes les tuiles en une fois.</p>',
-      notes: '<p>Utile pour les maîtres d’ouvrage qui ont beaucoup d’opérations certifiées. Ne pas faire la démonstration ici (fichier client).</p>' },
-    { target: '#newOperationBtn', need: 'workspace',
-      title: 'On crée une opération',
-      text: '<p>Une opération = un questionnaire.</p>',
-      do: 'Clique <b>+ Nouvelle opération</b>.',
-      notes: '<p>On va remplir en direct l’opération fictive « Résidence Les Tilleuls » : 24 logements collectifs neufs, Ville-Fictive.</p>' }
-  ]
-},
-{
-  title: '1 · Identification', minutes: 2,
-  steps: [
-    { target: '#steps', need: 1,
-      title: 'Six étapes, toujours visibles',
-      text: '<p>Identification, fonctionnement, données financières, contrôle, aides, validation.</p><p>La barre de progression se remplit au fil de la saisie.</p>',
-      notes: '<p>On peut revenir à n’importe quelle étape ; l’enregistrement est automatique (pastille en bas à droite).</p>' },
-    { target: 'section[data-step="1"] .grid.three', need: 1,
-      title: 'Trois informations suffisent',
-      text: '<p><b>N° de contrat</b>, <b>n° d’opération</b>, <b>commune</b> : de quoi rattacher sans ambiguïté le questionnaire à l’opération certifiée.</p><p>Le bouton <b>i</b> montre où trouver chaque numéro.</p>',
-      do: 'Saisir <code>00099999</code> · <code>OPE-099999</code> · <code>Ville-Fictive</code> (valeurs fictives). Cliquer un <b>i</b> pour montrer l’aide.',
-      notes: '<p>Les numéros figurent sur les documents Prestaterre de l’opération (contrat, rapport). Sans eux, impossible de rattacher les chiffres : insister.</p>' },
-    { target: '#operationContext', need: 1,
-      title: 'Brouillon portable',
-      text: '<p>« Sauvegarder le brouillon » produit un fichier à réimporter ailleurs ou à confier à un collègue.</p>',
-      notes: '<p>Cas d’usage : le questionnaire est commencé par l’assistant de programme et terminé par le responsable financier sur un autre poste.</p>' }
-  ]
-},
-{
-  title: '2 · Fonctionnement', minutes: 2,
-  steps: [
-    { target: 'section[data-step="2"] .card', need: 2,
-      title: 'Un seul geste à retenir',
-      text: '<p>Dans vos documents (DPGF, marchés, bilans), on désigne <b>un montant HT</b> puis <b>le lot ou poste</b> correspondant, et on valide.</p><p>Deux façons de le faire : <b>PDF</b> ou <b>Excel / copier-coller</b>. Une saisie manuelle complète si besoin.</p>',
-      notes: '<p>Cette étape est un mode d’emploi intégré : les participants pourront y revenir seuls. Ne pas la lire en entier, passer à la pratique.</p>' }
-  ]
-},
-{
-  title: '3 · Données financières : PDF', minutes: 6,
-  steps: [
-    { target: '.finance-toggle', need: 3, source: 'pdf',
-      title: 'Trois sources possibles',
-      text: '<p><b>PDF</b>, <b>Excel</b> ou <b>Manuel</b> : on peut les combiner. Tout ce qui est validé arrive dans un récapitulatif unique.</p>',
-      notes: '<p>Commencer par le PDF : c’est le cas le plus fréquent (DPGF signés, décomptes).</p>' },
-    { target: '#dpgfDropZone', need: 3, source: 'pdf',
-      title: 'Déposer le DPGF',
-      text: '<p>On glisse un ou plusieurs PDF. Un PDF scanné peut être lu par reconnaissance de caractères (OCR).</p>',
-      do: 'Menu <b>Démo</b> → glisser <code>DPGF_fictif_Les_Tilleuls.pdf</code> dans la zone de dépôt.',
-      notes: '<p>Rappeler : le PDF est lu dans le navigateur, il n’est pas envoyé. La case de transmission du fichier est séparée (voir plus loin).</p>' },
-    { target: '.dpgf-pick-panel', fallback: '#dpgfAnalysisPanel', need: 3, source: 'pdf',
-      title: 'Surligner le montant, puis le lot',
-      text: '<p><b>1. Valeur HT</b> : un clic sur le montant.</p><p><b>2. N° / nom du lot</b> : un clic sur le libellé.</p><p>On choisit la <b>catégorie</b> (travaux, maîtrise d’œuvre, études…) et on ajoute la donnée.</p>',
-      do: 'Plein écran (⛶) si besoin. Surligner <b>Lot 02 – Gros œuvre</b> et son total, catégorie <b>Travaux</b>, <b>Ajouter cette donnée</b>. Refaire avec 1 ou 2 autres lots.',
-      notes: '<p>Montrer qu’on peut glisser sur plusieurs fragments, ou compléter un libellé avec Maj / Ctrl / Cmd. Un commentaire peut accompagner la ligne.</p><p>Si un clic tombe à côté : « Effacer » à côté de la sélection.</p>' },
-    { target: '#attachDpgfConsent', expand: 'label', need: 3, source: 'pdf',
-      title: 'Joindre ou non le PDF',
-      text: '<p>Par défaut, seuls les chiffres validés sont transmis. Cocher cette case autorise à joindre aussi le PDF à l’envoi.</p>',
-      notes: '<p>Le joindre facilite la vérification par Prestaterre ; ce n’est pas obligatoire.</p>' }
-  ]
-},
-{
-  title: '3 · Données financières : Excel', minutes: 4,
-  steps: [
-    { target: '#excelDropZone', need: 3, source: 'excel',
-      title: 'Un tableur ou un copier-coller',
-      text: '<p>On dépose un fichier Excel, ou on colle un tableau copié depuis n’importe quel tableur. Les formules sont recalculées.</p>',
-      do: 'Menu <b>Démo</b> → glisser <code>DPGF_fictif_Les_Tilleuls.xlsx</code>.',
-      notes: '<p>Le fichier fictif contient deux feuilles (travaux, honoraires) : montrer le choix de la feuille.</p>' },
-    { target: '#sheetGridPanel', fallback: '#excelDropZone', need: 3, source: 'excel',
-      title: 'Désigner les colonnes, ou surligner',
-      text: '<p><b>Lignes automatiques</b> : on désigne la colonne <b>Montant</b> et la colonne <b>Lot</b>, toutes les lignes sont proposées.</p><p><b>Surlignage manuel</b> : on sélectionne des cellules, le total s’affiche, on valide.</p>',
-      do: 'Feuille « Honoraires et études » : colonne B = Montant, colonne A = Lot, catégorie Maîtrise d’œuvre ou Études, puis valider.',
-      notes: '<p>Le mode surlignage sert aux tableaux non structurés (sous-totaux, cellules fusionnées). La case de transmission du fichier Excel existe aussi.</p>' }
-  ]
-},
-{
-  title: '3 · Saisie manuelle et récapitulatif', minutes: 2,
-  steps: [
-    { target: '#manualFinanceBlock', need: 3, source: 'manual',
-      title: 'Ce qui n’est dans aucun document',
-      text: '<p>Foncier, assurances, frais financiers… se saisissent à la main, poste par poste.</p>',
-      do: 'Facultatif : <b>+ Ajouter une donnée</b> → Foncier / acquisition, <code>350 000</code>.',
-      notes: '<p>Les listes de postes sont les mêmes pour tous : c’est ce qui rend les opérations comparables entre elles.</p>' },
-    { target: '#financialRecapTotal', expand: '.card', need: 3,
-      title: 'Un récapitulatif unique',
-      text: '<p>Toutes les lignes validées, quelle que soit leur source. Les doublons probables sont signalés.</p><p>Une ligne ne se supprime que par son <b>×</b>.</p>',
-      notes: '<p>Si le récapitulatif est vide, c’est qu’aucune donnée n’a encore été validée : revenir au PDF.</p>' }
-  ]
-},
-{
-  title: '4 · Contrôle', minutes: 3,
-  steps: [
-    { target: 'section[data-step="4"] .card', need: 4,
-      title: 'Le coût de l’opération, par catégorie',
-      text: '<p>Montant total, travaux, maîtrise d’œuvre, études, foncier, assurances, autres : calculés à partir des seules lignes validées.</p>',
-      notes: '<p>Faire remarquer la cohérence : le total travaux du DPGF fictif est de 2 169 040 € HT si tous les lots ont été repris.</p>' },
-    { target: '#coverage', need: 4,
-      title: 'Ce que représente le total',
-      text: '<p>La <b>totalité</b> du coût ou <b>une partie</b> seulement ? Des postes connus restent-ils à ajouter ? Un montant final est-il connu ?</p><p>Ces réponses évitent de comparer une opération complète à une opération partielle.</p>',
-      do: 'Choisir « Une partie seulement du coût de l’opération », puis « Oui » à la question suivante et noter « Assurance dommages-ouvrage ».',
-      notes: '<p>Message : mieux vaut un questionnaire partiel bien qualifié qu’un total faux.</p>' }
-  ]
-},
-{
-  title: '5 · Aides mobilisées', minutes: 4,
-  steps: [
-    { target: '#aidsStatus', need: 5,
-      title: 'Des aides ont-elles été mobilisées ?',
-      text: '<p>Oui, en cours, non, non connu. Le nombre de logements permet les montants par logement.</p>',
-      do: 'Choisir <b>Oui</b>, nombre de logements <code>24</code>.',
-      notes: '<p>« En cours / prévues » ouvre aussi la saisie : les aides demandées ou estimées sont précieuses.</p>' },
-    { target: '#aidsBlock', fallback: '#aidsStatus', expand: null, need: 5,
-      title: 'Une aide = catégorie, dispositif, montant',
-      text: '<p>Sept catégories : subventions, primes énergie (CEE), prêts aidés, avantages fiscaux, tiers-financement, recettes, autre.</p><p>Le montant se saisit en <b>€</b>, en <b>%</b> (des travaux, du coût total, d’une assiette) ou en <b>€ par logement</b>. Chaque aide a un statut : versée, accordée, demandée, estimée.</p>',
-      do: 'Exemples fictifs : Subventions › Région, <code>5</code> % des travaux, Accordée · Subventions › Aides à la pierre – subvention PLAI, <code>10 000</code> € / logt × <code>8</code> · Prêts › Prêt PLUS, <code>1 200 000</code> €, Demandée · CEE <code>18 000</code> €, Estimée.',
-      notes: '<p>Le catalogue compte 41 dispositifs classés par porteur (Europe, État, Région…). Absent de la liste ? « Autre dispositif » avec son nom et son porteur.</p><p>Marges locales bonifiées : saisie particulière (taux de majoration de loyer, motif, territoire).</p><p>Des avertissements apparaissent pour les cumuls connus (ex. prêt Adaptéo et Fonds Chaleur).</p>' },
-    { target: '#aidStrategy', need: 5,
-      title: 'La stratégie de financement se lit seule',
-      text: '<p>Part des aides dans le coût, part sécurisée, répartition par porteur, plan de financement : tout est recalculé au fil de la saisie.</p>',
-      notes: '<p>Les prêts ne réduisent pas le coût : ils sont comptés à part des aides non remboursables. C’est ce que lira l’Observatoire.</p>' }
-  ]
-},
-{
-  title: '6 · Validation et envoi', minutes: 2,
-  steps: [
-    { target: '#finalSummary', need: 6,
-      title: 'Tout vérifier sur une page',
-      text: '<p>Synthèse des coûts et des aides avant l’envoi. Le n° SIAP est proposé quand des financements agréés sont saisis.</p>',
-      notes: '<p>Le bilan PDF peut être imprimé pour validation interne avant transmission.</p>' },
-    { target: '#legalConsentCard', need: 6,
-      title: 'Deux confirmations, puis l’envoi',
-      text: '<p>On confirme être habilité à transmettre, et avoir pris connaissance de la notice de confidentialité.</p><p>L’envoi prépare un ZIP (bilan PDF, tableau CSV, fichier JSON, fichiers autorisés) et ouvre la messagerie.</p>',
-      do: 'Cocher les deux cases, cliquer <b>Préparer et envoyer par e-mail</b> : en présentation l’envoi est bloqué et un message l’explique.',
-      notes: '<p>En usage réel : le ZIP est téléchargé, la messagerie s’ouvre avec destinataire, objet et message préremplis ; il reste à joindre le ZIP.</p>' }
-  ]
-},
-{
-  title: 'Après l’envoi · Questions', minutes: 1,
-  steps: [
-    { target: '#nextBtn', need: 6,
-      title: 'Enregistrer et revenir',
-      text: '<p>On retrouve la tuile de l’opération dans « Mes opérations ».</p>',
-      do: 'Cliquer <b>Enregistrer et revenir</b>.',
-      notes: '<p>Une opération envoyée est grisée « Déjà envoyée ». Le crayon permet de la corriger ; il faudra alors la renvoyer.</p>' },
-    { target: '#batchSendBtn', need: 'workspace',
-      title: 'Plusieurs opérations, un seul envoi',
-      text: '<p>« Envoyer par mail » regroupe les questionnaires prêts en un seul envoi.</p><p><b>Merci. Vos questions ?</b></p>',
-      notes: '<p>Fin : menu Démo → « Retirer ces opérations de ce navigateur » pour effacer l’opération fictive.</p>' }
-  ]
-}
-];
+/* Parcours guidé du questionnaire financier (v1.1.0) — contenu.
+ * text : légende projetée (courte) ; do : ce que joue « Suivant » (notes de l'orateur) ; notes : ce qu'il faut dire.
+ * actions(api) : gestes joués dans l'outil réel (curseur visible) ; target : zone surlignée après les gestes.
+ * Toutes les valeurs et tous les documents sont FICTIFS. */
+(function () {
+  const lastCard = (d, host, cls) => [...d.querySelectorAll(`${host} ${cls}`)].pop();
+  const inCard = (host, cls, sel) => d => lastCard(d, host, cls)?.querySelector(sel);
+  const pdfTokens = d => [...d.querySelectorAll('#dpgfPdfTextLayer .dpgf-pdf-token')];
+  const rowWith = txt => d => [...d.querySelectorAll('#sheetGrid tbody tr')].find(tr => tr.innerText.includes(txt))?.querySelector('.sheetRowCheck');
+  const opCard = code => d => [...d.querySelectorAll('.op-card')].find(c => c.innerText.includes(code));
+  const aid = sel => inCard('#aidsBody', '.aid-card', sel);
+  const manual = sel => inCard('#manualDrafts', '.manual-entry-card', sel);
+  const recapSelect = txt => d => [...d.querySelectorAll('#financialRecapBody tr')].find(tr => tr.innerText.includes(txt))?.querySelector('.recapCategory');
+  async function fillAid(api, { cat, pick, mode, value, count, status }) {
+    await api.select(aid('.aidCat'), cat);
+    await api.select(aid('.aidPick'), pick);
+    if (mode) await api.click(aid(`.aid-mode button[data-mode="${mode}"]`), { after: 250 });
+    await api.type(aid('.aidValue'), value);
+    if (count) await api.type(aid('.aidLgtCount'), count);
+    if (status) await api.select(aid('.aidLineStatus'), status);
+  }
+
+  window.PARCOURS = [
+  {
+    title: 'Pourquoi ce questionnaire', minutes: 1.5,
+    steps: [
+      { title: 'Ce que nous collectons',
+        text: '<p><b>Ce qu’a coûté</b> chaque opération certifiée, et <b>comment elle a été financée</b>. Pour l’Observatoire : coût d’une opération performante, poids des aides.</p>',
+        notes: '<p>Accroche : « Vous savez ce que coûte une opération performante ; nous voulons pouvoir le montrer, chiffres à l’appui, sans exposer vos données individuelles. »</p><p>Plan : une liste d’opérations importée, une opération remplie de bout en bout, l’envoi, les questions.</p>' },
+      { title: 'Vos documents restent chez vous',
+        text: '<p>Tout est traité <b>dans votre navigateur</b>. Rien ne part pendant la saisie ; les fichiers sources ne sont joints à l’envoi que si vous l’autorisez.</p>',
+        notes: '<p>Point clé pour les directions financières et juridiques : traitement local, brouillons enregistrés dans le navigateur, consentement explicite à la transmission, fichier par fichier.</p>' }
+    ]
+  },
+  {
+    title: 'Mes opérations', minutes: 2.5,
+    steps: [
+      { title: 'Votre tableau de bord', target: '#workspaceHome .workspace-head',
+        text: '<p>Une tuile par opération : avancement, état. Tout reste enregistré dans ce navigateur.</p>',
+        notes: '<p>Barre d’actions : nouvelle opération, import d’une liste Excel, import d’un brouillon, envoi groupé.</p>' },
+      { title: 'Importer une liste d’opérations', target: '#operationsGrid',
+        text: '<p>Une liste Excel (contrat, n° d’opération, commune) crée toutes les opérations d’un coup.</p>',
+        do: 'Suivant montre « Importer une liste Excel » et charge <code>Liste_operations_fictives.xlsx</code> : 3 opérations fictives apparaissent.',
+        notes: '<p>Le fichier attend trois colonnes : Numéro de contrat, Numéro d’opération, Commune. Idéal pour un maître d’ouvrage qui a beaucoup d’opérations certifiées.</p>',
+        actions: async api => {
+          // Le bouton ouvre le sélecteur de fichiers du système : on le montre, puis on charge la liste fictive comme il le ferait.
+          await api.point(await api.find('#importIdListHome')); api.tap();
+          await api.W().parseIdentificationExcel(await api.fileOf('Liste_operations_fictives.xlsx'), true);
+          await api.sleep(700); await api.point(await api.find('#operationsGrid'));
+        } },
+      { title: 'Ouvrir une opération', target: '#steps',
+        text: '<p>« Continuer » ouvre le questionnaire de l’opération : six étapes, toujours visibles.</p>',
+        do: 'Suivant clique « Continuer » sur OPE-099999.',
+        notes: '<p>L’enregistrement est automatique (pastille en bas à droite). On peut revenir à n’importe quelle étape.</p>',
+        actions: async api => { await api.click(d => opCard('OPE-099999')(d)?.querySelector('[data-open-op]'), { after: 1000 }); } }
+    ]
+  },
+  {
+    title: '1 · Identification', minutes: 1,
+    steps: [
+      { title: 'Déjà rempli par la liste', target: 'section[data-step="1"] .grid.three',
+        text: '<p><b>Contrat</b>, <b>n° d’opération</b>, <b>commune</b> : de quoi rattacher le questionnaire sans ambiguïté. Le bouton <b>i</b> montre où les trouver.</p>',
+        notes: '<p>Les numéros figurent sur les documents Prestaterre de l’opération. « Sauvegarder le brouillon » (en haut) produit un fichier à confier à un collègue.</p>',
+        actions: async api => { await api.point(await api.find('section[data-step="1"] .grid.three')); } }
+    ]
+  },
+  {
+    title: '2 · Fonctionnement', minutes: 1,
+    steps: [
+      { title: 'Un seul geste à retenir', target: 'section[data-step="2"] .card',
+        text: '<p>Dans vos documents, on désigne <b>un montant HT</b>, puis <b>le lot ou poste</b>, et on valide. En PDF, en Excel, ou à la main.</p>',
+        do: 'Suivant clique « Suivant → » dans l’outil.',
+        notes: '<p>Mode d’emploi intégré : les participants pourront y revenir seuls.</p>',
+        actions: async api => { await api.click('#nextBtn', { after: 700 }); } }
+    ]
+  },
+  {
+    title: '3 · Données financières : PDF', minutes: 4.5,
+    steps: [
+      { title: 'Déposer le DPGF', target: '#dpgfDropZone',
+        text: '<p>On dépose un ou plusieurs PDF. Un PDF scanné est lu par reconnaissance de caractères.</p>',
+        do: 'Suivant passe à l’étape 3, choisit PDF et dépose <code>DPGF_fictif_Les_Tilleuls.pdf</code>.',
+        notes: '<p>Le PDF est lu dans le navigateur, il n’est pas envoyé.</p>',
+        actions: async api => {
+          await api.click('#nextBtn', { after: 700 });
+          await api.click('[data-finance-source="pdf"]');
+          await api.drop('#dpgfFile', '#dpgfDropZone', 'DPGF_fictif_Les_Tilleuls.pdf'); await api.sleep(2200);
+        } },
+      { title: 'Surligner le montant, puis le lot', target: '.dpgf-pick-panel',
+        text: '<p><b>1. Valeur HT</b> : un clic sur le montant. <b>2. Lot</b> : un clic sur le libellé. On classe, on ajoute.</p>',
+        do: 'Suivant surligne « 701 400,00 € », puis « Lot 02 Gros œuvre », catégorie Travaux, et ajoute la ligne.',
+        notes: '<p>On peut glisser sur plusieurs fragments, ou compléter un libellé avec Maj / Cmd. ⛶ Plein écran pour travailler confortablement.</p>',
+        actions: async api => {
+          const amountTok = d => pdfTokens(d).find(s => s.textContent.trim() === '701 400,00 €');
+          await api.click(d => d.querySelectorAll('.dpgfPickMode[data-mode="amount"]')[1]);
+          await api.click(amountTok, { pointer: true });
+          await api.click(d => d.querySelectorAll('.dpgfPickMode[data-mode="lot"]')[1]);
+          const a = amountTok(api.D()).getBoundingClientRect(), y = a.top + a.height / 2;
+          const lots = pdfTokens(api.D()).filter(s => { const r = s.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - y) < 5 && r.right < a.left && /\S/.test(s.textContent); });
+          for (let i = 0; i < lots.length; i++) await api.click(() => lots[i], { pointer: true, event: i ? { shiftKey: true } : {}, after: 250 });
+          await api.select('#dpgfManualCategory', 'Travaux');
+          await api.click('#addDpgfVisualEntry', { after: 700 });
+        } },
+      { title: 'Les lignes retenues', target: '#dpgfResultsWrap',
+        text: '<p>Chaque ligne garde sa source (fichier, page). On choisit d’intégrer ou non, et d’autoriser la transmission du PDF.</p>',
+        notes: '<p>« Tout intégrer » / « Tout exclure » ; la case de transmission du fichier est séparée : par défaut seuls les chiffres validés partent.</p>',
+        actions: async api => { await api.point(await api.find('#dpgfResultsWrap')); } }
+    ]
+  },
+  {
+    title: '3 · Données financières : Excel', minutes: 4.5,
+    steps: [
+      { title: 'Un tableur, formules comprises', target: '#excelDropZone',
+        text: '<p>On dépose un classeur (ou on colle un tableau). Les formules sont recalculées, toutes les feuilles sont lisibles.</p>',
+        do: 'Suivant choisit Excel et dépose <code>DPGF_fictif_Les_Tilleuls.xlsx</code>.',
+        notes: '<p>Le classeur fictif a deux feuilles (travaux, honoraires) : la liste « Feuille du classeur » permet de passer de l’une à l’autre.</p>',
+        actions: async api => {
+          await api.click('[data-finance-source="excel"]');
+          await api.drop('#excelFileInput', '#excelDropZone', 'DPGF_fictif_Les_Tilleuls.xlsx'); await api.sleep(1800);
+        } },
+      { title: 'Désigner les colonnes', target: '#sheetAutoModePanel',
+        text: '<p><b>Lignes automatiques</b> : un clic dans la colonne <b>Montant</b>, un clic dans la colonne <b>Lot</b>.</p>',
+        do: 'Suivant désigne la colonne F (montant) puis la colonne B (lot).',
+        notes: '<p>Autre méthode pour les tableaux non structurés : « Surlignage manuel », comme dans le PDF.</p>',
+        actions: async api => {
+          await api.click(d => d.querySelector('.excelMarkMode[data-mode="amount"]'));
+          await api.click(d => d.querySelector('#sheetGrid td.sheet-cell.numeric[data-c="5"]'));
+          await api.click(d => d.querySelector('.excelMarkMode[data-mode="lot"]'));
+          await api.click(d => [...d.querySelectorAll('#sheetGrid td.sheet-cell[data-c="1"]')].find(c => /TOTAL LOT 01/.test(c.textContent)));
+        } },
+      { title: 'Cocher les lignes à retenir', target: '#sheetAllocationsPanel',
+        text: '<p>Une case par ligne : on coche les totaux de lots à retenir, autant qu’on veut. Ils s’ajoutent au fur et à mesure.</p>',
+        do: 'Suivant coche les totaux des lots 01, 03, 05, 06 et 13.',
+        notes: '<p>Le lot 02 a déjà été saisi depuis le PDF : ne pas le cocher ici (sinon doublon, signalé dans le récapitulatif).</p>',
+        actions: async api => {
+          for (const l of ['TOTAL LOT 01', 'TOTAL LOT 03', 'TOTAL LOT 05', 'TOTAL LOT 06', 'TOTAL LOT 13']) await api.check(rowWith(l));
+          await api.point(await api.find('#sheetAllocationsPanel'));
+        } },
+      { title: 'Plusieurs classeurs', target: '#excelFilesList',
+        text: '<p>On peut charger plusieurs classeurs : chacun s’affiche, se décharge ou se supprime.</p>',
+        do: 'Suivant dépose un second classeur, <code>Avenants_fictifs_Les_Tilleuls.xlsx</code>.',
+        notes: '<p>« Décharger » retire le fichier mais garde les lignes validées ; « Supprimer » retire aussi les lignes qui en viennent.</p>',
+        actions: async api => { await api.drop('#excelFileInput', '#excelDropZone', 'Avenants_fictifs_Les_Tilleuls.xlsx'); await api.sleep(1200); await api.point(await api.find('#excelFilesList')); } }
+    ]
+  },
+  {
+    title: '3 · Saisie manuelle', minutes: 3,
+    steps: [
+      { title: 'Maîtrise d’œuvre : postes prêts à cocher', target: d => lastCard(d, '#manualDrafts', '.manual-entry-card'),
+        text: '<p>Ce qui n’est dans aucun document se saisit ici : une catégorie, un ou plusieurs postes, un montant.</p>',
+        do: 'Suivant choisit Manuel, ajoute une donnée, catégorie Maîtrise d’œuvre, ouvre la liste des postes, coche le premier, saisit 182 000 €.',
+        notes: '<p>Les listes de postes sont les mêmes pour tous : c’est ce qui rend les opérations comparables.</p>',
+        actions: async api => {
+          await api.click('[data-finance-source="manual"]');
+          await api.click('#addManualDraft');
+          await api.select(manual('.manualCategory'), 'Maîtrise d\'œuvre');
+          await api.click(manual('.manual-multiselect summary'), { after: 900 });
+          await api.check(manual('.manualPostCheck'));
+          await api.type(manual('.manualAmount'), '182000');
+        } },
+      { title: 'Valider la donnée', target: '#manualFinanceBlock',
+        text: '<p>Validée, la ligne rejoint le récapitulatif.</p>',
+        actions: async api => { await api.click(manual('.validateManualDraft'), { after: 600 }); } },
+      { title: 'Travaux : tous les postes disponibles', target: d => lastCard(d, '#manualDrafts', '.manual-entry-card'),
+        text: '<p>En travaux, la liste suit les lots habituels, par grande famille. Plusieurs postes peuvent partager un montant.</p>',
+        do: 'Suivant ajoute une donnée Travaux, ouvre la liste (tous les postes), coche « Désamiantage et déplombage » et saisit 45 000 €. La liste reste ouverte : la faire défiler en la commentant.',
+        notes: '<p>Faire défiler la liste ouverte pour montrer l’étendue des postes. « Autre poste / précision libre » si rien ne convient.</p>',
+        actions: async api => {
+          await api.click('#addManualDraft');
+          await api.select(manual('.manualCategory'), 'Travaux');
+          await api.click(manual('.manual-multiselect summary'), { after: 1400 });
+          await api.check(d => [...(lastCard(d, '#manualDrafts', '.manual-entry-card')?.querySelectorAll('.manualPostCheck') || [])].find(c => /D[ée]samiantage/.test(c.value)));
+          await api.type(manual('.manualAmount'), '45000');
+          await api.point(await api.find(manual('.manual-multiselect-panel')));
+        } },
+      { title: 'Valider : la ligne rejoint le récapitulatif', target: '#financialRecapWrap',
+        text: '<p>Deux postes manuels validés : maîtrise d’œuvre et désamiantage.</p>',
+        do: 'Suivant valide la donnée Travaux.',
+        actions: async api => { await api.click(manual('.validateManualDraft'), { after: 700 }); await api.point(await api.find('#financialRecapWrap')); } }
+    ]
+  },
+  {
+    title: '3 · Récapitulatif', minutes: 1.5,
+    steps: [
+      { title: 'Tout au même endroit', target: '#financialRecapWrap',
+        text: '<p>Toutes les lignes validées, quelle que soit leur source. Les doublons probables sont signalés.</p>',
+        actions: async api => { await api.point(await api.find('#financialRecapWrap')); } },
+      { title: 'Corriger une catégorie', target: recapSelect('TOTAL LOT 01'), expand: 'tr',
+        text: '<p>Une ligne mal classée se corrige ici, sans la ressaisir. Une ligne ne se supprime que par son <b>×</b>.</p>',
+        do: 'Suivant reclasse la ligne « Installation de chantier » en « Autres ».',
+        notes: '<p>Exemple : des frais d’installation de chantier qu’on préfère sortir des travaux.</p>',
+        actions: async api => { await api.select(recapSelect('TOTAL LOT 01'), 'Autres'); } }
+    ]
+  },
+  {
+    title: '4 · Contrôle', minutes: 2.5,
+    steps: [
+      { title: 'Le coût, par catégorie', target: 'section[data-step="4"] .card',
+        text: '<p>Total, travaux, maîtrise d’œuvre, études, foncier… calculés à partir des seules lignes validées.</p>',
+        do: 'Suivant passe à l’étape 4.',
+        actions: async api => { await api.click('#nextBtn', { after: 900 }); } },
+      { title: 'Ce que représente le total', target: '#coverage', expand: '.grid',
+        text: '<p>Totalité ou partie du coût ? Postes manquants ? Coût final connu ? On qualifie le chiffre.</p>',
+        do: 'Suivant répond « Une partie seulement », « Oui », et note « Assurance dommages-ouvrage ».',
+        notes: '<p>Mieux vaut un questionnaire partiel bien qualifié qu’un total faux.</p>',
+        actions: async api => {
+          await api.select('#coverage', 'Une partie seulement du coût de l\'opération');
+          await api.select('#missingKnown', 'yes');
+          await api.type('#missingComment', 'Assurance dommages-ouvrage');
+        } }
+    ]
+  },
+  {
+    title: '5 · Aides mobilisées', minutes: 4,
+    steps: [
+      { title: 'Des aides ont-elles été mobilisées ?', target: '#aidsStatus', expand: '.grid',
+        text: '<p>Oui, en cours, non, non connu. Le nombre de logements sert aux montants par logement.</p>',
+        do: 'Suivant passe à l’étape 5, répond Oui, 24 logements.',
+        actions: async api => { await api.click('#nextBtn', { after: 900 }); await api.select('#aidsStatus', 'yes'); await api.type('#aidsDwellings', '24'); } },
+      { title: 'Une subvention en %', target: d => lastCard(d, '#aidsBody', '.aid-card'),
+        text: '<p>Catégorie, dispositif, montant en <b>€</b>, en <b>%</b> ou en <b>€ par logement</b>, et un statut.</p>',
+        do: 'Suivant saisit : Subventions › Région, 5 % du montant travaux, Accordée.',
+        notes: '<p>41 dispositifs classés par porteur (Europe, État, Région…). Absent ? « Autre dispositif » avec son nom.</p>',
+        actions: async api => { await fillAid(api, { cat: 'sub', pick: 'region', mode: 'pct', value: '5', status: 'Accordée' }); } },
+      { title: 'Par logement, et un prêt', target: d => lastCard(d, '#aidsBody', '.aid-card'),
+        text: '<p>Aides à la pierre en € par logement ; un prêt ne réduit pas le coût : il est compté à part.</p>',
+        do: 'Suivant ajoute : subvention PLAI 10 000 € / logt × 8 ; prêt PLUS 1 200 000 €, Demandée ; CEE 18 000 €, Estimée.',
+        notes: '<p>Des avertissements apparaissent pour les cumuls connus (ex. prêt Adaptéo et Fonds Chaleur). Marges locales : saisie spéciale (taux de majoration de loyer).</p>',
+        actions: async api => {
+          await api.click('#addAid'); await fillAid(api, { cat: 'sub', pick: 'ap_plai', mode: 'lgt', value: '10000', count: '8', status: 'Accordée' });
+          await api.click('#addAid'); await fillAid(api, { cat: 'pret', pick: 'pret_plus', mode: 'eur', value: '1200000', status: 'Demandée' });
+          await api.click('#addAid'); await fillAid(api, { cat: 'cee', pick: 'cee', mode: 'eur', value: '18000', status: 'Estimée / à confirmer' });
+        } },
+      { title: 'La stratégie de financement', target: '#aidStrategy',
+        text: '<p>Part des aides, part sécurisée, porteurs, plan de financement : recalculés à chaque saisie.</p>',
+        actions: async api => { await api.point(await api.find('#aidStrategy')); } }
+    ]
+  },
+  {
+    title: '6 · Validation et envoi', minutes: 3,
+    steps: [
+      { title: 'Tout vérifier sur une page', target: '#finalSummary',
+        text: '<p>Synthèse des coûts et des aides. Le n° SIAP est proposé quand des financements agréés sont saisis.</p>',
+        do: 'Suivant passe à l’étape 6.',
+        actions: async api => { await api.click('#nextBtn', { after: 1000 }); await api.point(await api.find('#finalSummary')); } },
+      { title: 'Deux confirmations, puis l’envoi', target: '#legalConsentCard',
+        text: '<p>On confirme être habilité à transmettre et avoir lu la notice. L’envoi prépare un ZIP et ouvre la messagerie.</p>',
+        do: 'Suivant coche les deux cases et clique « Préparer et envoyer par e-mail » : téléchargement et messagerie simulés.',
+        notes: '<p>Le ZIP contient le bilan PDF, le tableau CSV, le fichier JSON et les fichiers sources autorisés.</p>',
+        actions: async api => {
+          await api.check('#authorityConfirm'); await api.check('#privacyConfirm');
+          await api.click('#submitBtn', { after: 300 });
+          for (let i = 0; i < 50 && document.getElementById('mail').hidden; i++) await new Promise(r => setTimeout(r, 200));
+        } },
+      { title: 'Joindre le ZIP et envoyer',
+        text: '<p>Destinataire, objet et message sont préremplis. On joint le ZIP téléchargé, on envoie.</p>',
+        do: 'Suivant glisse le ZIP dans le message et clique Envoyer (simulation : aucun e-mail).',
+        notes: '<p>En vrai : Gmail s’ouvre (ou la messagerie de l’ordinateur). Seul geste manuel : joindre le ZIP.</p>',
+        actions: async api => { if (!document.getElementById('mail').hidden) await api.sendMail(); } }
+    ]
+  },
+  {
+    title: 'Après l’envoi · Questions', minutes: 1,
+    steps: [
+      { title: 'L’opération est marquée envoyée', target: opCard('OPE-099999'),
+        text: '<p>La tuile passe en « Déjà envoyée ». Le crayon permet de corriger ; il faudra alors renvoyer.</p>',
+        do: 'Suivant clique « Enregistrer et revenir ».',
+        actions: async api => { await api.click('#nextBtn', { after: 1200 }); await api.point(await api.find(opCard('OPE-099999'))); } },
+      { title: 'Merci. Vos questions ?', target: '#batchSendBtn',
+        text: '<p>« Envoyer par mail » regroupe plusieurs opérations prêtes en un seul envoi.</p>',
+        notes: '<p>Fin : menu Démo → « Retirer ces opérations de ce navigateur ».</p>' }
+    ]
+  }
+  ];
+})();

@@ -1,165 +1,243 @@
-/* Présentation guidée du questionnaire financier (v1.0.0).
- * L'outil réel (../index.html) est affiché tel quel dans un cadre, sans aucune modification :
- * la présentation le pilote de l'extérieur (même site), surligne la zone commentée,
- * bloque l'envoi par e-mail et peut retirer à la fin les opérations créées pendant la séance. */
+/* Présentation guidée du questionnaire financier (v1.1.0).
+ * L'outil réel (../index.html) est affiché tel quel dans un cadre, sans aucune modification : la présentation le pilote
+ * de l'extérieur (même site). « Suivant » joue les gestes de l'étape (défilement, curseur visible, clics, saisies),
+ * puis surligne le résultat. L'envoi est simulé (téléchargement et messagerie factices, aucun fichier, aucun e-mail). */
 (function () {
   'use strict';
   const P = window.PARCOURS || [];
-  const flat = []; P.forEach((c, ci) => c.steps.forEach((s, si) => flat.push({ ...s, ci, si })));
+  const flat = []; P.forEach((c, ci) => c.steps.forEach((s, si) => flat.push({ ...s, ci, si, key: `${c.title} › ${s.title}` })));
   const $ = id => document.getElementById(id);
-  const tool = $('tool'), mark = $('mark'), bubble = $('bubble');
+  const tool = $('tool'), mark = $('mark'), cap = $('cap'), cursor = $('cursor');
   const KEY = 'qf-presentation-v1';
   const store = {
     get() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } },
     set(v) { try { localStorage.setItem(KEY, JSON.stringify({ ...store.get(), ...v })); } catch { /* navigation privée */ } }
   };
-  let idx = 0, hidden = false, started = false, startAt = 0, prepared = -1, timer = null;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let idx = 0, hidden = false, started = false, startAt = 0, timer = null, running = false, hurry = false, focusEl = null;
   const chan = 'BroadcastChannel' in window ? new BroadcastChannel('qf-presentation') : null;
+  const sleep = ms => new Promise(r => setTimeout(r, hurry ? 0 : ms));
 
   const W = () => { try { return tool.contentWindow; } catch { return null; } };
   const D = () => { try { return tool.contentDocument; } catch { return null; } };
   const workspaceShown = () => { const w = D()?.getElementById('workspaceHome'); return !!w && !w.classList.contains('hidden-hard'); };
-  const activeStep = () => Number(D()?.querySelector('section.section.active')?.dataset.step || 0);
-  const visible = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && el.ownerDocument.defaultView.getComputedStyle(el).visibility !== 'hidden'; };
+  const visible = el => { if (!el?.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && el.ownerDocument.defaultView.getComputedStyle(el).visibility !== 'hidden'; };
+  const toPage = r => { const f = tool.getBoundingClientRect(); return { x: f.left + r.left, y: f.top + r.top, w: r.width, h: r.height }; };
 
-  // —— Préparer l'état demandé par l'étape (une seule fois à l'entrée, pour ne pas gêner la manipulation en direct).
-  function prepare(s) {
-    const d = D(), w = W(); if (!d || !w) return false;
-    if (s.need === 'workspace') return workspaceShown();
-    if (typeof s.need === 'number') {
-      if (workspaceShown()) return false;
-      if (activeStep() !== s.need && typeof w.go === 'function') w.go(s.need);
-      if (s.source) { const b = d.querySelector(`[data-finance-source="${s.source}"]`); if (b && !b.classList.contains('active')) b.click(); }
+  /* ---------- Gestes joués dans l'outil ---------- */
+  async function find(sel, ms = 6000) {
+    const t0 = Date.now();
+    for (;;) {
+      const d = D(); let el = null;
+      try { el = typeof sel === 'function' ? sel(d, W()) : d?.querySelector(sel); } catch { el = null; }
+      if (el && visible(el)) return el;
+      if (Date.now() - t0 > ms) return el || null;
+      await new Promise(r => setTimeout(r, 120));
     }
-    return true;
   }
-  function targetOf(s) {
-    const d = D(); if (!d || !s.target) return null;
-    let el = d.querySelector(s.target);
-    if (el && s.expand) el = el.closest(s.expand) || el;
-    if (!visible(el) && s.fallback) el = d.querySelector(s.fallback);
-    return visible(el) ? el : null;
+  async function point(el) {
+    if (!el) return;
+    focusEl = el;
+    try { el.scrollIntoView({ block: 'center', behavior: reduce || hurry ? 'auto' : 'smooth' }); } catch { el.scrollIntoView(); }
+    await sleep(380);
+    const b = toPage(el.getBoundingClientRect());
+    cursor.hidden = false;
+    cursor.style.transform = `translate(${b.x + Math.min(b.w / 2, 60)}px, ${b.y + b.h / 2}px)`;
+    place(false);
+    await sleep(reduce ? 120 : 650);
   }
-  // Message d'attente quand l'état n'est pas atteignable automatiquement (ex. aucune opération ouverte).
-  function waitHint(s) {
-    if (typeof s.need === 'number' && workspaceShown()) return { el: D()?.getElementById('newOperationBtn'), text: 'Ouvre d’abord l’opération de démonstration : <b>+ Nouvelle opération</b>, ou sa tuile si elle existe déjà.' };
-    if (s.need === 'workspace' && !workspaceShown()) return { el: D()?.getElementById('backWorkspaceBtn'), text: 'Reviens à l’écran <b>Mes opérations</b> (bouton « ← Mes opérations » ou « Enregistrer et revenir »).' };
-    return null;
+  function ripple() { if (hurry) return; cursor.classList.remove('tap'); void cursor.offsetWidth; cursor.classList.add('tap'); }
+  function pointerClick(el, extra = {}) {
+    const r = el.getBoundingClientRect(), v = el.ownerDocument.defaultView, o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0, ...extra };
+    el.dispatchEvent(new v.PointerEvent('pointerdown', o)); el.dispatchEvent(new v.MouseEvent('mousedown', o));
+    el.dispatchEvent(new v.PointerEvent('pointerup', o)); el.dispatchEvent(new v.MouseEvent('mouseup', o)); el.dispatchEvent(new v.MouseEvent('click', o));
+  }
+  const fire = (el, type) => el.dispatchEvent(new (el.ownerDocument.defaultView.Event)(type, { bubbles: true }));
+  async function fileOf(name) { const b = await (await fetch('demo/' + name)).blob(); return new (W().File)([b], name, { type: b.type }); }
+  const api = {
+    find, point, sleep, W, D,
+    async click(sel, opts = {}) { const el = await find(sel); if (!el) return null; await point(el); ripple(); await sleep(120); opts.pointer ? pointerClick(el, opts.event) : el.click(); await sleep(opts.after ?? 450); return el; },
+    async type(sel, text) {
+      const el = await find(sel); if (!el) return null; await point(el); ripple(); el.focus(); el.value = '';
+      for (const ch of String(text)) { el.value += ch; fire(el, 'input'); await sleep(35); }
+      fire(el, 'change'); el.blur?.(); await sleep(250); return el;
+    },
+    async select(sel, value) { const el = await find(sel); if (!el) return null; await point(el); ripple(); el.value = value; fire(el, 'change'); fire(el, 'input'); await sleep(450); return el; },
+    async check(sel, on = true) { const el = await find(sel); if (!el) return null; await point(el); if (el.checked !== on) { ripple(); el.click(); } await sleep(350); return el; },
+    async drop(inputSel, zoneSel, name) {
+      const zone = await find(zoneSel); await point(zone); ripple();
+      const inp = D().querySelector(inputSel), dt = new (W().DataTransfer)(); dt.items.add(await fileOf(name));
+      inp.files = dt.files; fire(inp, 'change'); await sleep(900); return zone;
+    },
+    fileOf, toast, tap: ripple
+  };
+
+  async function play(s) {
+    if (!s.actions || running) return;
+    const done = new Set(store.get().done || []);
+    if (done.has(s.key)) return;               // un geste déjà joué n'est pas rejoué (pas de doublon dans l'outil)
+    running = true; hurry = false; document.body.classList.add('playing');
+    try { await s.actions(api); } catch (e) { console.warn('Présentation : geste interrompu', e); toast('Geste non joué entièrement : le faire à la main si besoin.'); }
+    done.add(s.key); store.set({ done: [...done] });
+    running = false; hurry = false; document.body.classList.remove('playing');
+    setTimeout(() => { cursor.hidden = true; }, 900);
+    place(true);
   }
 
+  /* ---------- Légende (petite, déplaçable, repliable) et surligneur ---------- */
   function render() {
     const s = flat[idx]; if (!s) return;
     const c = P[s.ci];
-    $('bChap').textContent = `${c.title} · ${s.si + 1}/${c.steps.length}`;
-    $('bTitle').textContent = s.title;
-    $('bText').innerHTML = s.text || '';
-    $('bCount').textContent = `${idx + 1} / ${flat.length}`;
-    $('bPrev').disabled = idx === 0;
-    $('bNext').textContent = idx === flat.length - 1 ? 'Terminer' : 'Suivant';
-    $('barChap').textContent = c.title;
-    $('barStep').textContent = s.title;
-    [...$('dots').children].forEach((li, i) => { li.className = i < s.ci ? 'done' : i === s.ci ? 'now' : ''; li.setAttribute('aria-current', i === s.ci ? 'step' : 'false'); });
-    prepared = prepare(s) ? idx : -1;
-    place(true);
-    broadcast();
+    $('cChap').textContent = `${c.title} · ${s.si + 1}/${c.steps.length}`;
+    $('cTitle').textContent = s.title;
+    $('cText').innerHTML = s.text || '';
+    $('cCount').textContent = `${idx + 1}/${flat.length}`;
+    $('cPrev').disabled = idx === 0;
+    $('barChap').textContent = c.title; $('barStep').textContent = s.title;
+    [...$('dots').children].forEach((li, i) => { li.className = i < s.ci ? 'done' : i === s.ci ? 'now' : ''; });
+    focusEl = null; place(true); broadcast();
   }
-
-  // —— Positionner le surligneur et la bulle (appelé en boucle : l'outil bouge, défile, s'agrandit).
+  function targetOf(s) {
+    const d = D(); if (!d) return null;
+    if (s.target) { let el = null; try { el = typeof s.target === 'function' ? s.target(d) : d.querySelector(s.target); } catch {} if (el && s.expand) el = el.closest(s.expand) || el; if (visible(el)) return el; }
+    return visible(focusEl) ? focusEl : null;
+  }
   function place(scroll) {
-    const s = flat[idx]; if (!s || !started) return;
-    if (prepared !== idx && prepare(s)) prepared = idx;
-    const hint = prepared === idx ? null : waitHint(s);
-    const el = hint ? (visible(hint.el) ? hint.el : null) : targetOf(s);
-    const doEl = $('bDo'), doHtml = hint ? hint.text : s.do;
-    doEl.hidden = !doHtml; if (doEl.innerHTML !== (doHtml || '')) doEl.innerHTML = doHtml || '';
-    bubble.hidden = hidden;
-    if (!el) { mark.classList.remove('on'); centerBubble(); return; }
-    if (scroll) { try { el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } catch { el.scrollIntoView(); } }
-    const fr = tool.getBoundingClientRect(), r = el.getBoundingClientRect(), pad = 8;
-    const box = { x: fr.left + r.left - pad, y: fr.top + r.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 };
-    const vw = window.innerWidth, vh = fr.bottom;
-    box.y = Math.max(fr.top + 4, box.y); box.h = Math.min(box.h, vh - box.y - 4);
+    if (!started) return;
+    const s = flat[idx]; if (!s) return;
+    cap.hidden = hidden;
+    const el = targetOf(s);
+    if (!el) { mark.classList.remove('on'); dock(null); return; }
+    if (scroll && !running) { try { el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); } catch {} }
+    const fr = tool.getBoundingClientRect(), r = el.getBoundingClientRect(), pad = 6;
+    const box = { x: fr.left + r.left - pad, y: Math.max(fr.top + 2, fr.top + r.top - pad), w: r.width + pad * 2, h: 0 };
+    box.h = Math.min(fr.top + r.top + r.height + pad, fr.bottom - 2) - box.y;
     Object.assign(mark.style, { left: box.x + 'px', top: box.y + 'px', width: Math.max(0, box.w) + 'px', height: Math.max(0, box.h) + 'px' });
-    mark.classList.toggle('on', !hidden);
-    if (hidden) return;
-    // Bulle : à droite, à gauche, dessous, dessus ; si la zone est trop grande, le coin qui la masque le moins.
-    const bw = bubble.offsetWidth, bh = bubble.offsetHeight, gap = 18, m = 16, top0 = fr.top + m;
-    const clampX = x => Math.min(Math.max(m, x), vw - bw - m), clampY = y => Math.min(Math.max(top0, y), vh - bh - m);
-    const cands = [[box.x + box.w + gap, box.y], [box.x - gap - bw, box.y], [box.x, box.y + box.h + gap], [box.x, box.y - gap - bh],
-      [m, vh - bh - m], [vw - bw - m, vh - bh - m], [vw - bw - m, top0], [m, top0]].map(([x, y]) => [clampX(x), clampY(y)]);
-    const overlap = ([x, y]) => Math.max(0, Math.min(x + bw, box.x + box.w) - Math.max(x, box.x)) * Math.max(0, Math.min(y + bh, box.y + box.h) - Math.max(y, box.y));
-    const [x, y] = cands.find(c => overlap(c) === 0) || cands.slice(4).sort((p, q) => overlap(p) - overlap(q))[0];
-    bubble.style.left = x + 'px'; bubble.style.top = y + 'px';
+    mark.classList.toggle('on', !hidden && box.h > 4);
+    dock(box);
   }
-  function centerBubble() {
-    if (hidden) return;
-    const fr = tool.getBoundingClientRect();
-    bubble.style.left = Math.max(16, (window.innerWidth - bubble.offsetWidth) / 2) + 'px';
-    bubble.style.top = Math.max(16, fr.top + (fr.height - bubble.offsetHeight) / 2) + 'px';
+  // La légende se range dans le coin qui masque le moins la zone surlignée (sauf si on l'a déplacée à la main).
+  function dock(box) {
+    if (hidden || cap.dataset.moved === '1') return;
+    const fr = tool.getBoundingClientRect(), m = 12, cw = cap.offsetWidth, ch = cap.offsetHeight;
+    const corners = [[fr.right - cw - m, fr.bottom - ch - m], [fr.left + m, fr.bottom - ch - m], [fr.right - cw - m, fr.top + m], [fr.left + m, fr.top + m]];
+    const over = ([x, y]) => !box ? 0 : Math.max(0, Math.min(x + cw, box.x + box.w) - Math.max(x, box.x)) * Math.max(0, Math.min(y + ch, box.y + box.h) - Math.max(y, box.y));
+    const best = corners.find(c => over(c) === 0) || corners.slice().sort((a, b) => over(a) - over(b))[0];
+    cap.style.left = best[0] + 'px'; cap.style.top = best[1] + 'px';
   }
+  // Déplacer la légende à la souris (double-clic sur sa barre : retour au placement automatique).
+  (() => {
+    const h = $('cHead'); let sx = 0, sy = 0, ox = 0, oy = 0, drag = false;
+    h.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; drag = true; h.setPointerCapture(e.pointerId); sx = e.clientX; sy = e.clientY; ox = cap.offsetLeft; oy = cap.offsetTop; });
+    h.addEventListener('pointermove', e => { if (!drag) return; cap.dataset.moved = '1'; cap.style.left = Math.max(0, Math.min(innerWidth - cap.offsetWidth, ox + e.clientX - sx)) + 'px'; cap.style.top = Math.max(0, Math.min(innerHeight - 60, oy + e.clientY - sy)) + 'px'; });
+    h.addEventListener('pointerup', () => { drag = false; });
+    h.addEventListener('dblclick', () => { delete cap.dataset.moved; place(false); });
+    $('cFold').addEventListener('click', () => { const f = cap.classList.toggle('folded'); $('cFold').textContent = f ? '+' : '–'; $('cFold').setAttribute('aria-label', f ? 'Déplier la légende' : 'Replier la légende'); place(false); });
+  })();
 
-  function goTo(i) { idx = Math.max(0, Math.min(flat.length - 1, i)); store.set({ idx }); render(); }
-  function next() { if (idx === flat.length - 1) { openDemo(); return; } goTo(idx + 1); }
-  function prev() { goTo(idx - 1); }
+  async function goTo(i, playIt) {
+    if (running) { hurry = true; return; }
+    idx = Math.max(0, Math.min(flat.length - 1, i)); store.set({ idx });
+    render();
+    if (playIt) { await play(flat[idx]); render(); }
+  }
+  function next() { if (running) { hurry = true; return; } if (idx === flat.length - 1) { openDemo(); return; } goTo(idx + 1, true); }
+  function prev() { if (running) { hurry = true; return; } goTo(idx - 1, false); }
+  function replay() { const s = flat[idx]; const done = new Set(store.get().done || []); done.delete(s.key); store.set({ done: [...done] }); play(s).then(render); }
   function toggleHide(force) { hidden = typeof force === 'boolean' ? force : !hidden; $('hide').setAttribute('aria-pressed', String(hidden)); $('hide').textContent = hidden ? 'Afficher' : 'Masquer'; place(false); }
 
-  // —— Minutage : temps écoulé ; rouge si on dépasse la fin prévue du chapitre en cours.
+  /* ---------- Minutage ---------- */
   const fmt = sec => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
   const plannedEnd = ci => P.slice(0, ci + 1).reduce((t, c) => t + (c.minutes || 0), 0) * 60;
   const total = P.reduce((t, c) => t + (c.minutes || 0), 0) * 60;
   function tick() {
     if (!started) return;
     const el = (Date.now() - startAt) / 1000, end = plannedEnd(flat[idx].ci);
-    $('time').textContent = `${fmt(el)} / ${fmt(total)}`;
-    $('time').classList.toggle('late', el > end);
-    $('time').title = `Fin prévue de ce chapitre : ${fmt(end)}`;
-    place(false);
+    $('time').textContent = `${fmt(el)} / ${fmt(total)}`; $('time').classList.toggle('late', el > end);
+    if (!running) place(false);
   }
 
-  // —— Notes de l'orateur : fenêtre séparée, synchronisée.
+  /* ---------- Notes de l'orateur ---------- */
   function broadcast() {
     if (!chan || !started) return;
     const s = flat[idx], n = flat[idx + 1];
-    chan.postMessage({ type: 'state', chap: P[s.ci].title, title: s.title, notes: s.notes || '', do: s.do || '', next: n ? `${P[n.ci].title} — ${n.title}` : 'Fin : questions, puis Démo → retirer les opérations', idx, count: flat.length, startAt, plannedEnd: plannedEnd(s.ci), total });
+    chan.postMessage({ type: 'state', key: s.key, chap: P[s.ci].title, title: s.title, notes: s.notes || '', do: s.do || '', next: n ? `${P[n.ci].title} — ${n.title}` : 'Fin : questions, puis Démo → retirer les opérations', idx, count: flat.length, startAt, plannedEnd: plannedEnd(s.ci), total, running });
   }
   chan?.addEventListener('message', e => {
     const m = e.data || {};
-    if (m.type === 'hello') broadcast();
-    else if (m.type === 'next') next();
-    else if (m.type === 'prev') prev();
-    else if (m.type === 'hide') toggleHide();
+    if (m.type === 'hello') broadcast(); else if (m.type === 'next') next(); else if (m.type === 'prev') prev(); else if (m.type === 'hide') toggleHide(); else if (m.type === 'replay') replay();
   });
-  function openNotes() { const w = window.open('notes.html', 'qf_notes', 'width=760,height=620'); if (!w) toast('Fenêtre bloquée : autorise les fenêtres surgissantes pour ce site.'); }
+  function openNotes() { const w = window.open('notes.html', 'qf_notes', 'width=780,height=680'); if (!w) toast('Fenêtre bloquée : autorise les fenêtres surgissantes pour ce site.'); }
 
-  // —— Sécurité de la démonstration : aucun envoi par e-mail depuis la présentation.
-  const BLOCK = ['#submitBtn', '#batchMailClientBtn', '#batchGmailBtn'];
-  function guardTool() {
-    const d = D(); if (!d || d.__qfGuard) return; d.__qfGuard = true;
-    d.addEventListener('click', e => {
-      const hit = e.target.closest?.(BLOCK.join(','));
-      if (!hit) return;
-      e.preventDefault(); e.stopImmediatePropagation();
-      toast('Présentation : l’envoi est désactivé. En usage réel, le ZIP est téléchargé et la messagerie s’ouvre, prête à l’envoi.');
-    }, true);
-    d.addEventListener('scroll', () => place(false), true);
-    d.defaultView.addEventListener('resize', () => place(false));
+  /* ---------- Envoi simulé : téléchargement et messagerie factices ---------- */
+  function recipient() {
+    try { for (const s of D().scripts) { const m = /PRESTATERRE_RECIPIENT_EMAIL\s*=\s*"([^"]+)"/.exec(s.textContent || ''); if (m) return m[1]; } } catch {}
+    return 'adresse Prestaterre configurée dans l’outil';
   }
-  tool.addEventListener('load', () => { guardTool(); prepared = -1; if (started) render(); });
+  const mailEsc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  async function fakeSend() {
+    const w = W(), d = D(), status = d.getElementById('sendStatus');
+    if (typeof w.legalConsentsComplete === 'function' && !w.legalConsentsComplete()) { toast('Cocher d’abord les deux confirmations.'); return; }
+    if (status) { status.className = 'send-status alert warn'; status.textContent = 'Préparation du dossier à joindre…'; }
+    let zipName = 'Questionnaire_financier_demo.zip', subject = 'Questionnaire financier Prestaterre', body = '';
+    try {
+      const pack = await w.buildMailZipPackage(msg => { if (status) status.textContent = msg; });
+      zipName = pack.zipName; subject = w.buildGmailSubject(pack.data); body = w.buildGmailBody(pack.data, pack.zipName, pack.picked);
+    } catch (e) { console.warn('Présentation : paquet non construit, valeurs génériques', e); }
+    // Téléchargement factice : aucun fichier n'est écrit (rien ne s'accumule d'une répétition à l'autre).
+    const dl = $('fakeDl'); $('dlName').textContent = zipName; dl.hidden = false; dl.classList.remove('done'); await sleep(900); dl.classList.add('done');
+    if (status) { status.className = 'send-status alert ok'; status.innerHTML = `<strong>Dossier prêt.</strong> Le fichier <code>${mailEsc(zipName)}</code> vient d’être téléchargé et Gmail s’ouvre avec le destinataire, l’objet et le message préremplis.<br><strong>Dernière étape :</strong> ajoutez simplement le ZIP téléchargé en pièce jointe puis cliquez sur Envoyer.`; }
+    $('mTo').textContent = recipient(); $('mSubject').textContent = subject; $('mBody').textContent = body || '(message prérempli par le questionnaire)';
+    $('mAttach').innerHTML = '<span class="m-drop">Glisser ici le ZIP téléchargé</span>'; $('mSent').hidden = true;
+    $('mail').hidden = false; await sleep(250);
+    toast('Simulation : téléchargement et messagerie factices. Aucun fichier écrit, aucun e-mail envoyé.');
+  }
+  async function attachZip() {
+    const from = $('fakeDl').getBoundingClientRect(), to = $('mAttach').getBoundingClientRect();
+    cursor.hidden = false; cursor.style.transform = `translate(${from.left + 40}px, ${from.top + 20}px)`; await sleep(500);
+    cursor.style.transform = `translate(${to.left + 60}px, ${to.top + 18}px)`; await sleep(700); ripple();
+    $('mAttach').innerHTML = `<span class="m-chip">🗜 ${mailEsc($('dlName').textContent)} <small>0 Ko</small></span>`; await sleep(300);
+  }
+  async function sendMail() {
+    if ($('mAttach').querySelector('.m-drop')) await attachZip();
+    const b = $('mSend').getBoundingClientRect(); cursor.hidden = false; cursor.style.transform = `translate(${b.left + 30}px, ${b.top + 14}px)`; await sleep(600); ripple();
+    $('mSent').hidden = false; await sleep(1100);
+    $('mail').hidden = true; $('fakeDl').hidden = true; cursor.hidden = true;
+    try { await W().markCurrentOperationSent('unitaire'); } catch (e) { console.warn('Présentation : marquage « envoyée » non fait', e); }
+    toast('Message envoyé (simulation). L’opération est marquée « Déjà envoyée ».');
+  }
+  $('mSend').addEventListener('click', () => sendMail());
+  $('mAttach').addEventListener('click', () => attachZip());
+  $('mClose').addEventListener('click', () => { $('mail').hidden = true; $('fakeDl').hidden = true; });
+  api.fakeSend = fakeSend; api.sendMail = sendMail;
 
-  // —— Opérations créées pendant la séance (comparaison avec la liste notée au démarrage).
+  // Garde-fous dans l'outil : envoi simulé, envoi groupé bloqué, alertes en bandeau (une alerte bloquerait la démonstration).
+  function guardTool() {
+    const d = D(), w = W(); if (!d || d.__qfGuard) return; d.__qfGuard = true;
+    d.addEventListener('click', e => {
+      if (e.target.closest?.('#submitBtn')) { e.preventDefault(); e.stopImmediatePropagation(); fakeSend(); return; }
+      if (e.target.closest?.('#batchMailClientBtn, #batchGmailBtn')) { e.preventDefault(); e.stopImmediatePropagation(); toast('Présentation : l’envoi groupé n’est pas joué. Il prépare un ZIP par opération et ouvre la messagerie, comme l’envoi unitaire.'); }
+    }, true);
+    try { w.alert = msg => toast(String(msg)); } catch {}
+    d.addEventListener('scroll', () => { if (!running) place(false); }, true);
+    w.addEventListener('resize', () => place(false));
+  }
+  tool.addEventListener('load', () => { guardTool(); if (started) render(); });
+
+  /* ---------- Opérations créées pendant la séance ---------- */
   function opsIndex() { const w = W(); try { return typeof w?.getLocalIndex === 'function' ? w.getLocalIndex() : JSON.parse(w.localStorage.getItem('prestaterre-finance-operations-v1') || '[]'); } catch { return []; } }
   function createdOps() { const base = new Set(store.get().baseline || []); return opsIndex().filter(o => o && o.id && !base.has(o.id)); }
   function openDemo() {
     const ops = started ? createdOps() : [];
     $('demoOps').textContent = !started ? 'La présentation n’a pas encore démarré.' : ops.length ? ops.map(o => [o.operationNumber, o.contractNumber, o.city].filter(Boolean).join(' · ') || 'Opération sans identification').join(' ; ') : 'Aucune.';
-    $('purge').disabled = !ops.length;
-    $('demoDlg').showModal();
+    $('purge').disabled = !ops.length; $('demoDlg').showModal();
   }
   async function purge() {
     const w = W(), ops = createdOps();
     if (!ops.length || typeof w?.purgeOperation !== 'function') { toast('Rien à retirer.'); return; }
     for (const o of ops) await w.purgeOperation(o.id);
-    try { if (typeof w.renderWorkspace === 'function') await w.renderWorkspace(); } catch { /* écran déjà affiché */ }
+    try { await w.renderWorkspace(); } catch {}
+    store.set({ done: [] });
     $('demoDlg').close();
     toast(`${ops.length} opération${ops.length > 1 ? 's' : ''} de démonstration retirée${ops.length > 1 ? 's' : ''} de ce navigateur.`);
   }
@@ -167,31 +245,31 @@
   let toastT = null;
   function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 6000); }
 
-  function start() {
+  /* ---------- Démarrage ---------- */
+  async function start() {
+    for (let i = 0; i < 80 && typeof W()?.go !== 'function'; i++) await new Promise(r => setTimeout(r, 150));
     const prevState = store.get();
-    // Liste de référence : notée au premier démarrage ; conservée si on recharge la page en cours de séance.
     const fresh = !prevState.startAt || Date.now() - prevState.startAt > 4 * 3600e3;
-    if (fresh) store.set({ baseline: opsIndex().map(o => o.id), startAt: Date.now(), idx: 0 });
+    if (fresh) store.set({ baseline: opsIndex().map(o => o.id), startAt: Date.now(), idx: 0, done: [] });
     startAt = store.get().startAt; idx = fresh ? 0 : Math.min(prevState.idx || 0, flat.length - 1);
     started = true; $('cover').hidden = true;
+    if (fresh && !workspaceShown()) { try { await W().renderWorkspace(); } catch {} }
     clearInterval(timer); timer = setInterval(tick, 400);
     render(); tick();
   }
-  function restart() { $('demoDlg').close(); started = false; clearInterval(timer); mark.classList.remove('on'); bubble.hidden = true; $('cover').hidden = false; coverFoot(); }
+  function restart() { $('demoDlg').close(); started = false; clearInterval(timer); mark.classList.remove('on'); cap.hidden = true; $('cover').hidden = false; coverFoot(); }
   function coverFoot() {
-    const s = store.get(); const live = s.startAt && Date.now() - s.startAt < 4 * 3600e3;
-    $('coverFoot').textContent = live ? `Séance en cours depuis ${new Date(s.startAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} : « Démarrer » reprend à l’étape ${(s.idx || 0) + 1}.` : '';
-    if (live) { const b = document.createElement('button'); b.type = 'button'; b.className = 'b-btn ghost'; b.style.marginLeft = '10px'; b.textContent = 'Nouvelle séance'; b.onclick = () => { store.set({ startAt: 0, idx: 0, baseline: [] }); coverFoot(); }; $('coverFoot').append(b); }
+    const s = store.get(); const live = s.startAt && Date.now() - s.startAt < 4 * 3600e3; const f = $('coverFoot');
+    f.textContent = live ? `Séance en cours depuis ${new Date(s.startAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} : « Démarrer » reprend à l’étape ${(s.idx || 0) + 1}. ` : '';
+    if (live) { const b = document.createElement('button'); b.type = 'button'; b.className = 'b-btn ghost'; b.textContent = 'Nouvelle séance'; b.onclick = () => { store.set({ startAt: 0, idx: 0, baseline: [], done: [] }); coverFoot(); }; f.append(b); }
   }
 
-  // —— Commandes.
-  P.forEach((c, i) => { const li = document.createElement('li'); li.title = `${c.title} (${c.minutes} min)`; li.onclick = () => started && goTo(flat.findIndex(s => s.ci === i)); $('dots').append(li); });
+  P.forEach((c, i) => { const li = document.createElement('li'); li.title = `${c.title} (${c.minutes} min)`; li.onclick = () => started && goTo(flat.findIndex(s => s.ci === i), false); $('dots').append(li); });
   $('start').onclick = start;
-  $('bNext').onclick = next; $('bPrev').onclick = prev; $('next').onclick = next; $('prev').onclick = prev;
-  $('hide').onclick = () => toggleHide();
+  $('cNext').onclick = next; $('cPrev').onclick = prev; $('next').onclick = next; $('prev').onclick = prev;
+  $('hide').onclick = () => toggleHide(); $('replay').onclick = replay;
   $('notesBtn').onclick = openNotes; $('demoBtn').onclick = openDemo;
   $('demoClose').onclick = () => $('demoDlg').close(); $('purge').onclick = purge; $('restart').onclick = restart;
-  // Raccourcis actifs seulement hors des champs de saisie (la saisie en direct garde toutes ses touches).
   function onKey(e) {
     const t = e.target, tag = (t?.tagName || '').toLowerCase();
     if (!started || e.metaKey || e.ctrlKey || e.altKey || ['input', 'textarea', 'select'].includes(tag) || t?.isContentEditable) return;
@@ -201,7 +279,8 @@
     else if (e.key === 'n' || e.key === 'N') openNotes();
   }
   document.addEventListener('keydown', onKey);
-  tool.addEventListener('load', () => { try { D().addEventListener('keydown', e => { if (D().activeElement === D().body || !D().activeElement) onKey(e); }); } catch { /* cadre indisponible */ } });
+  tool.addEventListener('load', () => { try { D().addEventListener('keydown', e => { if (D().activeElement === D().body || !D().activeElement) onKey(e); }); } catch {} });
   window.addEventListener('resize', () => place(false));
+  if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) window.__qfQA = { next, prev, goTo, get idx() { return idx; }, get running() { return running; }, flat, start };
   coverFoot();
 })();

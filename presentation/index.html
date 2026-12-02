@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Questionnaire financier — présentation</title>
-<link rel="stylesheet" href="presentation.css?v=1.0.0">
+<link rel="stylesheet" href="presentation.css?v=1.1.0">
 </head>
 <body>
 <div class="stage">
@@ -13,15 +13,18 @@
   <div class="overlay" id="overlay" aria-hidden="true">
     <div class="mark" id="mark"></div>
   </div>
-  <section class="bubble" id="bubble" role="dialog" aria-live="polite" aria-labelledby="bTitle" hidden>
-    <p class="b-chap" id="bChap"></p>
-    <h2 id="bTitle"></h2>
-    <div class="b-text" id="bText"></div>
-    <div class="b-do" id="bDo" hidden></div>
-    <div class="b-nav">
-      <button type="button" class="b-btn ghost" id="bPrev">Précédent</button>
-      <span class="b-count" id="bCount"></span>
-      <button type="button" class="b-btn" id="bNext">Suivant</button>
+  <svg class="cursor" id="cursor" hidden viewBox="0 0 28 28" width="34" height="34" aria-hidden="true"><path d="M5 3l16 9.5-7 1.6 4.2 8.3-3.3 1.6-4.2-8.4-5.7 4.7z" fill="#173f35" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+  <section class="cap" id="cap" role="region" aria-live="polite" aria-labelledby="cTitle" hidden>
+    <div class="c-head" id="cHead" title="Glisser pour déplacer · double-clic : placement automatique">
+      <span class="c-chap" id="cChap"></span>
+      <button type="button" class="c-fold" id="cFold" aria-label="Replier la légende">–</button>
+    </div>
+    <h2 id="cTitle"></h2>
+    <div class="c-text" id="cText"></div>
+    <div class="c-nav">
+      <button type="button" class="c-btn ghost" id="cPrev" aria-label="Étape précédente">◀</button>
+      <span class="c-count" id="cCount"></span>
+      <button type="button" class="c-btn" id="cNext">Suivant ▶</button>
     </div>
   </section>
 </div>
@@ -33,6 +36,7 @@
   <div class="bar-actions">
     <button type="button" class="bar-btn" id="prev" aria-label="Étape précédente">◀</button>
     <button type="button" class="bar-btn" id="next" aria-label="Étape suivante">▶</button>
+    <button type="button" class="bar-btn text" id="replay" title="Rejouer les gestes de cette étape">Rejouer</button>
     <button type="button" class="bar-btn text" id="hide" title="Masquer la bulle pour manipuler librement (touche H)">Masquer</button>
     <button type="button" class="bar-btn text" id="notesBtn" title="Ouvre les notes de l’orateur dans une fenêtre à placer sur ton écran (touche N)">Notes</button>
     <button type="button" class="bar-btn text" id="demoBtn">Démo</button>
@@ -45,9 +49,9 @@
     <h1>Le questionnaire financier</h1>
     <p class="cover-sub">Présentation de l’outil complet en 30 minutes, sur l’outil réel. Rien n’est envoyé pendant la présentation.</p>
     <ul class="cover-check">
-      <li>Projeter cette fenêtre ; ouvrir <b>Notes</b> sur ton écran (touche N).</li>
-      <li>Fichiers fictifs à glisser dans l’outil : menu <b>Démo</b>.</li>
-      <li>Flèches ← → ou espace pour avancer ; H pour masquer la bulle.</li>
+      <li>Projeter cette fenêtre ; ouvrir <b>Notes</b> sur ton écran (touche N) : consignes et tes propres points.</li>
+      <li><b>Suivant</b> (→ ou espace) joue les gestes de l’étape dans l’outil réel : défilement, clics, saisies. Un second appui pendant le geste l’accélère.</li>
+      <li>La légende se déplace à la souris et se replie (–) ; H la masque. Données et documents fictifs.</li>
     </ul>
     <button type="button" class="cover-go" id="start">Démarrer la présentation</button>
     <p class="cover-foot" id="coverFoot"></p>
@@ -57,10 +61,12 @@
 <dialog class="demo" id="demoDlg" aria-labelledby="demoTitle">
   <h2 id="demoTitle">Démonstration</h2>
   <p>Opération et documents <b>fictifs</b>, aucune donnée réelle.</p>
-  <h3>Fichiers à glisser dans l’outil</h3>
+  <h3>Fichiers fictifs (le parcours les dépose lui-même)</h3>
   <ul class="demo-files">
     <li><a href="demo/DPGF_fictif_Les_Tilleuls.pdf" download>DPGF_fictif_Les_Tilleuls.pdf</a><span>mode PDF</span></li>
     <li><a href="demo/DPGF_fictif_Les_Tilleuls.xlsx" download>DPGF_fictif_Les_Tilleuls.xlsx</a><span>mode Excel (2 feuilles : travaux, honoraires)</span></li>
+    <li><a href="demo/Avenants_fictifs_Les_Tilleuls.xlsx" download>Avenants_fictifs_Les_Tilleuls.xlsx</a><span>second classeur</span></li>
+    <li><a href="demo/Liste_operations_fictives.xlsx" download>Liste_operations_fictives.xlsx</a><span>import d’une liste d’opérations</span></li>
   </ul>
   <h3>Opérations créées pendant la présentation</h3>
   <p class="muted" id="demoOps">—</p>
@@ -74,7 +80,20 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="parcours.js?v=1.0.0"></script>
-<script src="presentation.js?v=1.0.0"></script>
+<!-- Envoi simulé : aucun fichier écrit, aucun e-mail envoyé. -->
+<div class="fake-dl" id="fakeDl" hidden><span class="dl-ico" aria-hidden="true">⬇</span><div><b id="dlName">dossier.zip</b><small><span class="dl-run">Téléchargement…</span><span class="dl-ok">0 Ko · Terminé</span> · simulation</small></div></div>
+<div class="mail" id="mail" hidden role="dialog" aria-labelledby="mTitle">
+  <div class="m-win">
+    <div class="m-top"><span id="mTitle">Nouveau message</span><span class="m-tag">messagerie simulée</span><button type="button" class="m-x" id="mClose" aria-label="Fermer">×</button></div>
+    <div class="m-row"><span>À</span><b id="mTo"></b></div>
+    <div class="m-row"><span>Objet</span><b id="mSubject"></b></div>
+    <pre class="m-body" id="mBody"></pre>
+    <div class="m-attach" id="mAttach"></div>
+    <div class="m-foot"><button type="button" class="m-send" id="mSend">Envoyer</button><span class="m-sent" id="mSent" hidden>Message envoyé</span></div>
+  </div>
+</div>
+
+<script src="parcours.js?v=1.1.0"></script>
+<script src="presentation.js?v=1.1.0"></script>
 </body>
 </html>
