@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Questionnaire financier — présentation</title>
+<link rel="stylesheet" href="presentation.css?v=1.0.0">
+</head>
+<body>
+<div class="stage">
+  <iframe id="tool" src="../index.html" title="Questionnaire financier (outil réel)" allow="fullscreen; clipboard-read; clipboard-write"></iframe>
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="mark" id="mark"></div>
+  </div>
+  <section class="bubble" id="bubble" role="dialog" aria-live="polite" aria-labelledby="bTitle" hidden>
+    <p class="b-chap" id="bChap"></p>
+    <h2 id="bTitle"></h2>
+    <div class="b-text" id="bText"></div>
+    <div class="b-do" id="bDo" hidden></div>
+    <div class="b-nav">
+      <button type="button" class="b-btn ghost" id="bPrev">Précédent</button>
+      <span class="b-count" id="bCount"></span>
+      <button type="button" class="b-btn" id="bNext">Suivant</button>
+    </div>
+  </section>
+</div>
+
+<footer class="bar" aria-label="Commandes de la présentation">
+  <div class="bar-chap"><strong id="barChap">Présentation</strong><span id="barStep"></span></div>
+  <ol class="bar-dots" id="dots" aria-label="Chapitres"></ol>
+  <div class="bar-time" id="time" title="Temps écoulé / temps prévu à la fin du chapitre">00:00</div>
+  <div class="bar-actions">
+    <button type="button" class="bar-btn" id="prev" aria-label="Étape précédente">◀</button>
+    <button type="button" class="bar-btn" id="next" aria-label="Étape suivante">▶</button>
+    <button type="button" class="bar-btn text" id="hide" title="Masquer la bulle pour manipuler librement (touche H)">Masquer</button>
+    <button type="button" class="bar-btn text" id="notesBtn" title="Ouvre les notes de l’orateur dans une fenêtre à placer sur ton écran (touche N)">Notes</button>
+    <button type="button" class="bar-btn text" id="demoBtn">Démo</button>
+  </div>
+</footer>
+
+<div class="cover" id="cover">
+  <div class="cover-card">
+    <p class="cover-kicker">Prestaterre Certifications · Observatoire</p>
+    <h1>Le questionnaire financier</h1>
+    <p class="cover-sub">Présentation de l’outil complet en 30 minutes, sur l’outil réel. Rien n’est envoyé pendant la présentation.</p>
+    <ul class="cover-check">
+      <li>Projeter cette fenêtre ; ouvrir <b>Notes</b> sur ton écran (touche N).</li>
+      <li>Fichiers fictifs à glisser dans l’outil : menu <b>Démo</b>.</li>
+      <li>Flèches ← → ou espace pour avancer ; H pour masquer la bulle.</li>
+    </ul>
+    <button type="button" class="cover-go" id="start">Démarrer la présentation</button>
+    <p class="cover-foot" id="coverFoot"></p>
+  </div>
+</div>
+
+<dialog class="demo" id="demoDlg" aria-labelledby="demoTitle">
+  <h2 id="demoTitle">Démonstration</h2>
+  <p>Opération et documents <b>fictifs</b>, aucune donnée réelle.</p>
+  <h3>Fichiers à glisser dans l’outil</h3>
+  <ul class="demo-files">
+    <li><a href="demo/DPGF_fictif_Les_Tilleuls.pdf" download>DPGF_fictif_Les_Tilleuls.pdf</a><span>mode PDF</span></li>
+    <li><a href="demo/DPGF_fictif_Les_Tilleuls.xlsx" download>DPGF_fictif_Les_Tilleuls.xlsx</a><span>mode Excel (2 feuilles : travaux, honoraires)</span></li>
+  </ul>
+  <h3>Opérations créées pendant la présentation</h3>
+  <p class="muted" id="demoOps">—</p>
+  <div class="demo-actions">
+    <button type="button" class="b-btn danger" id="purge" disabled>Retirer ces opérations de ce navigateur</button>
+    <button type="button" class="b-btn ghost" id="restart">Revenir à la couverture</button>
+    <button type="button" class="b-btn ghost" id="demoClose">Fermer</button>
+  </div>
+  <p class="muted small">Seules les opérations apparues depuis « Démarrer la présentation » sont listées ; les autres opérations de ce navigateur ne sont jamais touchées.</p>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="parcours.js?v=1.0.0"></script>
+<script src="presentation.js?v=1.0.0"></script>
+</body>
+</html>
