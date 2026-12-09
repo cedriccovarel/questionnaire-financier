@@ -1,5 +1,17 @@
 # Questionnaire financier Prestaterre — V0.58
 
+## Validation : structure financière de l'opération (affichage écran)
+- Les 3 graphiques sont empilés, un par ligne sur toute la largeur, au lieu de 3 colonnes étroites.
+- Anneau agrandi (220 px) ; légende en 14 px. Les libellés ne reviennent plus à la ligne toutes les 2 ou 3 lettres.
+- Les secteurs de l'anneau respectent maintenant les proportions : avant, le secteur secondaire s'affichait en tirets répartis tout autour.
+- L'impression et le PDF sont inchangés.
+
+## Présentation B (/presentation-b/)
+- Présentation libre, sans parcours guidé : l'outil réel en plein écran.
+- Clic droit dans un bloc : cadre jaune autour du bloc. Second clic droit au même endroit : bloc englobant. Échap : retirer le cadre.
+- Imports (PDF, Excel, liste d'opérations, brouillons) : un faux Finder s'ouvre avec les documents fictifs, puis le fichier rejoint la zone d'import.
+- L'envoi est simulé. Le bouton « ••• » en bas à gauche retire les opérations créées pendant la séance.
+
 ## Importer une opération en cours (bouton « Importer un brouillon »)
 - Le bouton accepte maintenant, en plus du brouillon `.ptdraft` :
   - le **JSON du questionnaire** (« Télécharger le JSON », ou le JSON contenu dans le zip d'envoi) ;

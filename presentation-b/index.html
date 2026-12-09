@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Questionnaire financier — présentation libre</title>
+<link rel="stylesheet" href="b.css?v=1.0.0">
+</head>
+<body>
+<!-- Présentation B : l'outil réel en plein écran, sans parcours guidé. Clic droit = encadrer un bloc ;
+     imports de documents = faux Finder puis fichier fictif ; envoi simulé. -->
+<iframe id="tool" src="../index.html" title="Questionnaire financier (outil réel)" allow="fullscreen; clipboard-read; clipboard-write"></iframe>
+<div class="frame" id="frame" aria-hidden="true"></div>
+
+<!-- Faux Finder (panneau « Ouvrir » de macOS) -->
+<div class="fd-back" id="fdBack" hidden>
+  <div class="fd" id="fd" role="dialog" aria-modal="true" aria-labelledby="fdTitle">
+    <div class="fd-bar">
+      <span class="fd-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="fd-nav" aria-hidden="true"><b>‹</b><b class="off">›</b></span>
+      <span class="fd-title" id="fdTitle">Téléchargements</span>
+      <span class="fd-views" aria-hidden="true"><svg viewBox="0 0 20 14" width="18" height="13"><path d="M1 2h18M1 7h18M1 12h18" stroke="currentColor" stroke-width="1.6"/></svg></span>
+      <label class="fd-search"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 10l4.5 4.5" stroke="currentColor" stroke-width="1.6"/></svg><input id="fdSearch" type="search" placeholder="Rechercher" autocomplete="off"></label>
+    </div>
+    <div class="fd-main">
+      <nav class="fd-side" aria-label="Emplacements">
+        <p>Favoris</p>
+        <span><i class="ic air"></i>AirDrop</span>
+        <span><i class="ic rec"></i>Récents</span>
+        <span><i class="ic app"></i>Applications</span>
+        <span><i class="ic desk"></i>Bureau</span>
+        <span><i class="ic doc"></i>Documents</span>
+        <span class="on"><i class="ic dl"></i>Téléchargements</span>
+        <p>iCloud</p>
+        <span><i class="ic cloud"></i>iCloud Drive</span>
+        <p>Emplacements</p>
+        <span><i class="ic disk"></i>Macintosh HD</span>
+      </nav>
+      <div class="fd-list">
+        <div class="fd-head"><span>Nom</span><span>Date de modification</span><span>Taille</span><span>Type</span></div>
+        <div class="fd-rows" id="fdRows" role="listbox" aria-label="Fichiers" aria-multiselectable="true"></div>
+      </div>
+    </div>
+    <div class="fd-foot">
+      <span class="fd-hint" id="fdHint">Cliquez un fichier puis « Ouvrir » (ou double-clic).</span>
+      <button type="button" class="fd-btn" id="fdCancel">Annuler</button>
+      <button type="button" class="fd-btn main" id="fdOpen" disabled>Ouvrir</button>
+    </div>
+  </div>
+</div>
+<div class="fly" id="fly" hidden aria-hidden="true"></div>
+
+<!-- Envoi simulé : aucun fichier écrit, aucun e-mail envoyé. -->
+<div class="fake-dl" id="fakeDl" hidden><span class="dl-ico" aria-hidden="true">⬇</span><div><b id="dlName">dossier.zip</b><small><span class="dl-run">Téléchargement…</span><span class="dl-ok">Terminé</span></small></div></div>
+<div class="mail" id="mail" hidden role="dialog" aria-labelledby="mTitle">
+  <div class="m-win">
+    <div class="m-top"><span id="mTitle">Nouveau message</span><button type="button" class="m-x" id="mClose" aria-label="Fermer">×</button></div>
+    <div class="m-row"><span>À</span><b id="mTo"></b></div>
+    <div class="m-row"><span>Objet</span><b id="mSubject"></b></div>
+    <pre class="m-body" id="mBody"></pre>
+    <div class="m-attach" id="mAttach"></div>
+    <div class="m-foot"><button type="button" class="m-send" id="mSend">Envoyer</button><span class="m-sent" id="mSent" hidden>Message envoyé</span></div>
+  </div>
+</div>
+
+<!-- Coin discret : opérations de démonstration (rien d'autre à l'écran). -->
+<button type="button" class="corner" id="corner" aria-label="Présentation : options">•••</button>
+<dialog class="demo" id="demoDlg" aria-labelledby="demoTitle">
+  <h2 id="demoTitle">Présentation libre</h2>
+  <ul class="keys">
+    <li><b>Clic droit</b> dans un bloc : encadrement jaune.</li>
+    <li><b>Clic droit à nouveau</b> dans le cadre : bloc englobant (puis retour au plus petit).</li>
+    <li><b>Échap</b> ou clic droit hors des blocs : retirer le cadre.</li>
+    <li>Imports PDF / Excel / brouillons : faux Finder, documents fictifs. Envoi simulé, rien n’est envoyé.</li>
+  </ul>
+  <h3>Opérations créées pendant la séance</h3>
+  <p class="muted" id="demoOps">—</p>
+  <div class="demo-actions">
+    <button type="button" class="b-btn danger" id="purge" disabled>Retirer ces opérations de ce navigateur</button>
+    <button type="button" class="b-btn ghost" id="newSession" title="Les opérations déjà présentes ne seront plus listées ici">Nouvelle séance</button>
+    <button type="button" class="b-btn ghost" id="demoClose">Fermer</button>
+  </div>
+  <p class="muted small">Seules les opérations apparues depuis le début de la séance sont listées ; les autres opérations de ce navigateur ne sont jamais touchées.</p>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="b.js?v=1.0.0"></script>
+</body>
+</html>

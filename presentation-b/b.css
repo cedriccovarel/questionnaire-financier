@@ -1,0 +1,118 @@
+:root{
+  --ink:#173f35; --ink-soft:#4f6b62; --line:#d9e5df; --mist:#f4f7f5; --marker:#f6d743;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#fff;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit}
+#tool{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#fff}
+
+/* Encadrement jaune d'un bloc (clic droit) : suit le bloc à chaque image. */
+.frame{position:fixed;left:0;top:0;width:0;height:0;z-index:5;pointer-events:none;border-radius:12px;opacity:0;
+  border:4px solid var(--marker);box-shadow:0 0 0 3px rgba(23,63,53,.18),0 0 26px 6px rgba(246,215,67,.55);
+  transition:opacity .22s ease}
+.frame.on{opacity:1}
+.frame.glide{transition:opacity .22s ease,left .32s cubic-bezier(.4,0,.2,1),top .32s cubic-bezier(.4,0,.2,1),width .32s cubic-bezier(.4,0,.2,1),height .32s cubic-bezier(.4,0,.2,1)}
+.frame.pop{animation:pop .38s ease-out}
+@keyframes pop{0%{transform:scale(1.03)}100%{transform:scale(1)}}
+
+/* Faux Finder : panneau « Ouvrir » de macOS (descend du haut de la fenêtre). */
+.fd-back{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,0);display:flex;justify-content:center;align-items:flex-start;transition:background .25s ease}
+.fd-back[hidden]{display:none}
+.fd-back.in{background:rgba(0,0,0,.22)}
+.fd{margin-top:6vh;width:min(860px,calc(100vw - 32px));height:min(520px,calc(100vh - 12vh));display:flex;flex-direction:column;
+  background:#fff;border-radius:12px;overflow:hidden;color:#1d1d1f;font:13px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  box-shadow:0 0 0 .5px rgba(0,0,0,.25),0 22px 70px rgba(0,0,0,.38);transform:translateY(-34px) scale(.97);opacity:0;
+  transition:transform .32s cubic-bezier(.2,.9,.25,1),opacity .22s ease}
+.fd-back.in .fd{transform:none;opacity:1}
+.fd-bar{display:flex;align-items:center;gap:14px;height:52px;padding:0 14px;background:#ececec;border-bottom:1px solid #d5d5d5}
+.fd-lights{display:flex;gap:8px}.fd-lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.15)}
+.fd-lights i:nth-child(2){background:#febc2e}.fd-lights i:nth-child(3){background:#28c840}
+.fd-nav{display:flex;gap:14px;color:#555;font-size:22px;line-height:1}.fd-nav b{font-weight:400}.fd-nav .off{color:#bbb}
+.fd-title{font-weight:700;font-size:14px;flex:1}
+.fd-views{color:#555;display:grid;place-items:center;width:30px;height:24px;border-radius:6px;background:rgba(0,0,0,.07)}
+.fd-search{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #d0d0d0;border-radius:7px;padding:3px 8px;color:#888;width:190px}
+.fd-search input{border:0;outline:0;font:inherit;width:100%;background:transparent;color:#1d1d1f}
+.fd-main{flex:1;display:flex;min-height:0}
+.fd-side{width:180px;flex:none;background:#f3f3f3;border-right:1px solid #e0e0e0;padding:10px 8px;overflow:auto}
+.fd-side p{margin:12px 8px 4px;font-size:11px;font-weight:700;color:#8a8a8a}.fd-side p:first-child{margin-top:2px}
+.fd-side span{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:6px;color:#333}
+.fd-side span.on{background:rgba(0,0,0,.09)}
+.ic{width:15px;height:15px;border-radius:4px;flex:none;background:#0a84ff;opacity:.85}
+.ic.air{border-radius:50%;background:radial-gradient(circle,#0a84ff 30%,transparent 32%,transparent 46%,#0a84ff 48%,#0a84ff 56%,transparent 58%)}
+.ic.rec{border-radius:50%;background:#8e8e93}.ic.app{background:#8e8e93}.ic.desk{background:#5e9cf0}.ic.doc{background:#7fb2f7}
+.ic.dl{border-radius:50%;background:#0a84ff}.ic.cloud{border-radius:8px;background:#5ac8fa}.ic.disk{background:#a0a0a5}
+.fd-list{flex:1;display:flex;flex-direction:column;min-width:0}
+.fd-head,.fd-row{display:grid;grid-template-columns:minmax(0,1fr) 150px 64px 150px;gap:12px;align-items:center;padding:0 16px}
+.fd-head{height:28px;border-bottom:1px solid #e3e3e3;color:#6e6e73;font-size:12px}
+.fd-head span:first-child{font-weight:600;color:#333}
+.fd-rows{flex:1;overflow:auto;padding:4px 6px}
+.fd-row{height:30px;border-radius:6px;padding:0 10px;cursor:default;user-select:none}
+.fd-row:nth-child(even){background:#f6f6f6}
+.fd-row .nm{display:flex;align-items:center;gap:8px;min-width:0}
+.fd-row .nm b{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd-row .dt,.fd-row .sz,.fd-row .ty{color:#6e6e73;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd-row .sz{text-align:right}
+.fd-row.sel{background:#0a64d6 !important;color:#fff}.fd-row.sel .dt,.fd-row.sel .sz,.fd-row.sel .ty{color:#e8f0ff}
+.fd-row.dis{opacity:.38}
+.fd-row.folder .ty{color:#6e6e73}
+.fico{width:18px;height:22px;flex:none;position:relative}
+.fico svg{display:block}
+.fd-foot{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;border-top:1px solid #e0e0e0;background:#f6f6f6}
+.fd-hint{flex:1;color:#6e6e73}
+.fd-btn{min-width:86px;height:28px;border-radius:7px;border:1px solid #c9c9c9;background:#fff;color:#1d1d1f;font-size:13px;cursor:pointer;box-shadow:0 1px 1px rgba(0,0,0,.06)}
+.fd-btn.main{background:#0a7aff;border-color:#0a6ee6;color:#fff;font-weight:600}
+.fd-btn.main:disabled{background:#b9d6fb;border-color:#b9d6fb;cursor:default}
+.fd-btn:focus-visible{outline:3px solid rgba(10,122,255,.45);outline-offset:1px}
+
+/* Fichier qui part du Finder vers la zone d'import. */
+.fly{position:fixed;left:0;top:0;z-index:41;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 8px;border-radius:9px;background:#fff;
+  box-shadow:0 10px 30px rgba(0,0,0,.3);font:600 13px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#1d1d1f;pointer-events:none;
+  transition:transform .75s cubic-bezier(.5,0,.25,1),opacity .3s ease;will-change:transform}
+.fly[hidden]{display:none}
+.fly.land{opacity:0}
+.drop-flash{position:fixed;z-index:6;pointer-events:none;border-radius:12px;border:3px dashed #0a7aff;background:rgba(10,122,255,.08);animation:flash 1s ease-out forwards}
+@keyframes flash{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+
+/* Envoi simulé */
+.fake-dl{position:fixed;right:16px;top:12px;z-index:31;display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.2);font-size:14px}
+.fake-dl[hidden]{display:none}
+.fake-dl small{display:block;color:var(--ink-soft)}
+.dl-ico{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--mist);font-weight:800}
+.fake-dl .dl-ok{display:none}.fake-dl.done .dl-ok{display:inline}.fake-dl.done .dl-run{display:none}
+.mail{position:fixed;inset:0;z-index:30;background:rgba(23,63,53,.25);display:flex;align-items:flex-end;justify-content:flex-end;padding:16px}
+.mail[hidden]{display:none}
+.m-win{width:min(620px,100%);max-height:100%;display:flex;flex-direction:column;background:#fff;border-radius:12px 12px 8px 8px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#202124}
+.m-top{display:flex;align-items:center;gap:10px;background:#404040;color:#fff;padding:9px 14px;font-size:14px}
+.m-top #mTitle{font-weight:700}
+.m-x{margin-left:auto;border:0;background:transparent;color:#fff;font-size:20px;cursor:pointer}
+.m-row{display:flex;gap:10px;padding:8px 14px;border-bottom:1px solid #eee;font-size:14px}
+.m-row span{color:#5f6368;min-width:44px}
+.m-row b{font-weight:400;overflow-wrap:anywhere}
+.m-body{margin:0;padding:12px 14px;font:13px/1.45 Arial,Helvetica,sans-serif;white-space:pre-wrap;overflow:auto;flex:1;min-height:120px;max-height:45vh}
+.m-attach{margin:0 14px 10px;min-height:38px;border:1.5px dashed #c4c7c5;border-radius:8px;display:flex;align-items:center;padding:6px 10px;font-size:13px;color:#5f6368;cursor:pointer}
+.m-chip{background:#f1f3f4;border-radius:6px;padding:5px 10px;color:#202124;font-weight:700}
+.m-foot{display:flex;align-items:center;gap:12px;padding:10px 14px 14px}
+.m-send{background:#0b57d0;color:#fff;border:0;border-radius:999px;padding:9px 22px;font-weight:700;cursor:pointer}
+.m-sent{color:#137333;font-weight:700}
+
+/* Coin discret et options */
+.corner{position:fixed;left:8px;bottom:8px;z-index:20;border:0;border-radius:999px;background:rgba(23,63,53,.12);color:var(--ink);font-size:12px;letter-spacing:1px;padding:4px 9px;cursor:pointer;opacity:.35;transition:opacity .2s}
+.corner:hover,.corner:focus-visible{opacity:1}
+.demo{border:0;border-radius:14px;padding:22px 24px;max-width:560px;width:calc(100vw - 32px);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.demo::backdrop{background:rgba(23,63,53,.45)}
+.demo h2{margin:0 0 8px}
+.demo h3{margin:16px 0 6px;font-size:15px}
+.keys{margin:0;padding-left:18px;line-height:1.6;font-size:14px}
+.demo-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.b-btn{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:9px;padding:8px 16px;cursor:pointer;font-weight:600}
+.b-btn.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+.b-btn.danger{background:#9f1d1d;border-color:#9f1d1d}
+.b-btn:disabled{opacity:.45;cursor:not-allowed}
+.muted{color:var(--ink-soft)}.small{font-size:12px}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
+.toast[hidden]{display:none}
+:is(.b-btn,.m-send,.corner):focus-visible{outline:3px solid var(--marker);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.frame,.frame.glide,.fd,.fd-back,.fly{transition:none}.frame.pop,.drop-flash{animation:none}}
+@media (max-width:700px){.fd-side{display:none}.fd-head,.fd-row{grid-template-columns:minmax(0,1fr) 70px}.fd-head span:nth-child(2),.fd-head span:nth-child(4),.fd-row .dt,.fd-row .ty{display:none}.fd-search{width:120px}}
+.fd-rows:focus{outline:none}
