@@ -1,5 +1,8 @@
 # Questionnaire financier Prestaterre — V0.58
 
+## Repérage des colonnes Excel : curseur toujours affiché (V0.58.4)
+- Le curseur ◀ ▶ reste visible même quand toutes les colonnes tiennent à l'écran. Le rail est alors plein et grisé, les flèches sont inactives, avec le message « Toutes les colonnes sont visibles (A–F) ».
+
 ## Repérage des colonnes Excel : curseur horizontal ◀ ▶ (V0.58.3)
 - La barre du haut est remplacée par un curseur dessiné par la page, visible dans tous les navigateurs (Safari et macOS pouvaient masquer la barre native) :
   - flèches ◀ ▶ pour avancer d'une colonne ;

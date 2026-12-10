@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tsh2Or7l11pLSWjQ6diFpL4OfF+dNw8ZRg2dP9dZOe0=' 'wasm-unsafe-eval' https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js https://cdn.jsdelivr.net/npm/xlsx-calc@0.9.2/xlsx-calc.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; child-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xyjzHvvyhH0SHfxaSPl1ZSgEEKeG8nuOgVwlzGP3CWA=' 'wasm-unsafe-eval' https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js https://cdn.jsdelivr.net/npm/xlsx-calc@0.9.2/xlsx-calc.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; child-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests" />
   <title>Prestaterre — Questionnaire financier MOA V0.58</title>
   <style>
     :root{
@@ -944,6 +944,7 @@ label.id-label{display:flex;align-items:center;gap:6px}
   .sheet-hscroll-track{position:relative;flex:1 1 auto;min-width:80px;height:14px;border-radius:999px;background:#e2ebe6;box-shadow:inset 0 0 0 1px #d0ddd6;cursor:pointer;touch-action:none}
   .sheet-hscroll-thumb{position:absolute;left:0;top:2px;height:10px;border-radius:999px;background:#173f35;cursor:grab;touch-action:none}
   .sheet-hscroll-thumb.drag{cursor:grabbing;background:#0f2f28}
+  .sheet-hscroll.all-visible .sheet-hscroll-thumb{background:#9fb8ac;cursor:default}
   .sheet-hscroll-cols{flex:0 0 auto;font-size:11px;font-weight:800;color:#52645d;white-space:nowrap}
 }
 @media print{.sheet-hscroll{display:none!important}}
@@ -2729,7 +2730,7 @@ function renderSheetGrid(){
 // V0.58.3 — curseur horizontal AU-DESSUS de la grille Excel, dessiné par la page (ne dépend plus des barres de
 // défilement du navigateur, invisibles sous Safari / macOS selon les réglages) : flèches ◀ ▶ (une colonne), rail
 // cliquable, poignée à glisser, repère des colonnes visibles. Synchronisé avec le défilement de la grille.
-// Masqué quand toutes les colonnes tiennent.
+// Toujours affiché (V0.58.4) : quand toutes les colonnes tiennent, rail plein, flèches grisées et message.
 function syncSheetTopScroll(){
   const wrap=$('.sheet-grid-wrap'),table=$('#sheetGrid');if(!wrap||!table)return;
   let bar=$('#sheetGridTopScroll');
@@ -2759,13 +2760,13 @@ function syncSheetTopScroll(){
     if(window.ResizeObserver){const ro=new ResizeObserver(()=>syncSheetTopScroll());ro.observe(wrap);ro.observe(table)}
   }
   const sw=wrap.scrollWidth,cw=wrap.clientWidth,over=sw>cw+1;
-  bar.classList.toggle('hidden',!over);if(!over)return;
+  bar.classList.remove('hidden');bar.classList.toggle('all-visible',!over); // V0.58.4 : toujours affiché
   const track=bar.querySelector('.sheet-hscroll-track'),thumb=bar.querySelector('.sheet-hscroll-thumb'),tw=track.clientWidth;
-  const w=Math.max(36,Math.round(tw*cw/sw));thumb.style.width=w+'px';
-  thumb.style.transform='translateX('+Math.round((tw-w)*(wrap.scrollLeft/(sw-cw)))+'px)';
+  const w=over?Math.max(36,Math.round(tw*cw/sw)):tw;thumb.style.width=w+'px';
+  thumb.style.transform='translateX('+(over?Math.round((tw-w)*(wrap.scrollLeft/(sw-cw))):0)+'px)';
   const wr=wrap.getBoundingClientRect(),rh=table.querySelector('thead th.row-head'),lx=rh?rh.getBoundingClientRect().right:wr.left,vis=[...table.querySelectorAll('thead th[data-col]')].filter(th=>{const r=th.getBoundingClientRect();return r.right>lx+40&&r.left<wr.right-40}).map(th=>th.textContent.trim().split(/\s/)[0]);
   const all=[...table.querySelectorAll('thead th[data-col]')].map(th=>th.textContent.trim().split(/\s/)[0]);
-  bar.querySelector('.sheet-hscroll-cols').textContent=vis.length?'Colonnes '+vis[0]+'–'+vis[vis.length-1]+' sur '+all[0]+'–'+all[all.length-1]:'';
+  bar.querySelector('.sheet-hscroll-cols').textContent=!all.length?'':!over?'Toutes les colonnes sont visibles ('+all[0]+'–'+all[all.length-1]+')':vis.length?'Colonnes '+vis[0]+'–'+vis[vis.length-1]+' sur '+all[0]+'–'+all[all.length-1]:'';
   bar.querySelector('[data-dir="-1"]').disabled=wrap.scrollLeft<=1;bar.querySelector('[data-dir="1"]').disabled=wrap.scrollLeft>=sw-cw-1;
 }
 function updateSheetSelectionSummary(){
