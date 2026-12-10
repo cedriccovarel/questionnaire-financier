@@ -1,5 +1,9 @@
 # Questionnaire financier Prestaterre — V0.58
 
+## Repérage des colonnes Excel : barres de défilement visibles (V0.58.1)
+- La grille Excel affiche en permanence ses barres de défilement : horizontale en bas pour aller aux colonnes de droite, verticale à droite. Avant, macOS les masquait tant qu'on ne faisait pas défiler, et on ne voyait pas qu'il y avait d'autres colonnes.
+- Rien d'autre ne change : repérage, coches et impression restent identiques.
+
 ## Validation : structure financière de l'opération (affichage écran)
 - Les 3 graphiques sont empilés, un par ligne sur toute la largeur, au lieu de 3 colonnes étroites.
 - Anneau agrandi (220 px) ; légende en 14 px. Les libellés ne reviennent plus à la ligne toutes les 2 ou 3 lettres.

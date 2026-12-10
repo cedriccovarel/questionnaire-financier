@@ -927,6 +927,16 @@ label.id-label{display:flex;align-items:center;gap:6px}
 .aid-result-warn{font-size:10.5px;text-align:left}
 .aid-extra-label{font-size:11.5px;font-weight:800;color:#66776f;white-space:nowrap}
 @media(max-width:760px){.aid-grid{grid-template-columns:1fr}.aid-span2{grid-column:auto}.aid-row3>div:first-child{display:none}.aid-remove{justify-self:end}.aid-marge-pair{grid-template-columns:1fr}}
+/* V0.58.1 — repérage Excel : barres de défilement (horizontale et verticale) toujours visibles.
+   La grille défilait déjà, mais macOS masque les barres tant qu'on ne fait pas défiler. */
+@media screen{
+  @supports not selector(::-webkit-scrollbar){.sheet-grid-wrap{scrollbar-width:auto;scrollbar-color:#173f35 #e7eeea}}
+  .sheet-grid-wrap::-webkit-scrollbar{width:14px;height:14px;background:#e7eeea}
+  .sheet-grid-wrap::-webkit-scrollbar-track{background:#e7eeea;border-radius:0 0 10px 10px}
+  .sheet-grid-wrap::-webkit-scrollbar-thumb{background:#173f35;border-radius:8px;border:3px solid #e7eeea;min-width:40px}
+  .sheet-grid-wrap::-webkit-scrollbar-thumb:hover{background:#0f2f28}
+  .sheet-grid-wrap::-webkit-scrollbar-corner{background:#e7eeea}
+}
 </style>
   <!-- Security/function audit base V0.41 + manual financial input V0.42 + legal/confidentiality UX V0.45 -->
 </head>
