@@ -1,5 +1,12 @@
 # Questionnaire financier Prestaterre — V0.58
 
+## Repérage des colonnes Excel : curseur horizontal ◀ ▶ (V0.58.3)
+- La barre du haut est remplacée par un curseur dessiné par la page, visible dans tous les navigateurs (Safari et macOS pouvaient masquer la barre native) :
+  - flèches ◀ ▶ pour avancer d'une colonne ;
+  - rail cliquable et poignée à glisser ;
+  - repère « Colonnes A–C sur A–H ».
+- Il est synchronisé avec la grille et masqué quand toutes les colonnes tiennent. La barre du bas reste en place.
+
 ## Repérage des colonnes Excel : barre de défilement en haut de la grille (V0.58.2)
 - Une barre horizontale est ajoutée juste au-dessus des en-têtes A, B, C… Elle est synchronisée avec celle du bas, qui reste sous les lignes et souvent hors de l'écran. Elle permet d'aller aux colonnes de droite (G, H…) sans descendre en bas du tableau.
 - Elle est masquée quand toutes les colonnes tiennent, et n'apparaît pas à l'impression.
