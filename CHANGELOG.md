@@ -1,5 +1,9 @@
 # Questionnaire financier Prestaterre — V0.58
 
+## Présentation B v1.1.0 : charte CCIPC
+- Pendant la présentation B, le questionnaire s'affiche aux couleurs CCIPC (vert #167C53) en Helvetica Neue, avec les textes verts passés en noir (#191818) et le logo Prestaterre blanc dans la barre des étapes.
+- Le questionnaire lui-même (index.html) n'est pas modifié : la charte est appliquée par la présentation.
+
 ## Repérage des colonnes Excel : barres de défilement visibles (V0.58.1)
 - La grille Excel affiche en permanence ses barres de défilement : horizontale en bas pour aller aux colonnes de droite, verticale à droite. Avant, macOS les masquait tant qu'on ne faisait pas défiler, et on ne voyait pas qu'il y avait d'autres colonnes.
 - Rien d'autre ne change : repérage, coches et impression restent identiques.
