@@ -258,7 +258,7 @@
     d.addEventListener('contextmenu', onContext, true);
     d.addEventListener('keydown', e => { if (e.key === 'Escape' && cur) setFrame(null); }, true);
     try { w.alert = msg => toast(String(msg)); } catch {}
-    initSession();
+    freshStart();
   }
   tool.addEventListener('load', hookTool);
   if (D()?.readyState === 'complete') hookTool();
@@ -270,6 +270,24 @@
     for (let i = 0; i < 60 && typeof W()?.getLocalIndex !== 'function'; i++) await new Promise(r => setTimeout(r, 150));
     const s = store.get();
     if (force || !s.startAt || Date.now() - s.startAt > 8 * 3600e3) store.set({ baseline: opsIndex().map(o => o.id), startAt: Date.now() });
+  }
+  // v1.2.0 — chaque ouverture repart d'un questionnaire vierge : les opérations de démonstration (créées pendant une
+  // présentation précédente, ou numéros fictifs OPE-0999xx des brouillons de démo) sont retirées ; les autres opérations
+  // et les fichiers fictifs de ../presentation/demo/ ne sont pas touchés.
+  let freshDone = false;
+  async function freshStart() {
+    if (freshDone) return; freshDone = true;
+    for (let i = 0; i < 60 && typeof W()?.purgeOperation !== 'function'; i++) await new Promise(r => setTimeout(r, 150));
+    const w = W(); if (typeof w?.purgeOperation !== 'function') return initSession();
+    const tagged = new Set(store.get().demoIds || []);
+    const demo = opsIndex().filter(o => o && o.id && (tagged.has(o.id) || /^OPE-0999\d\d$/i.test(String(o.operationNumber || ''))));
+    for (const o of demo) { try { await w.purgeOperation(o.id); } catch (e) { console.warn('Présentation B : retrait impossible', o.id, e); } }
+    if (demo.length) { try { await w.renderWorkspace(); } catch {} }
+    store.set({ baseline: opsIndex().map(o => o.id), startAt: Date.now(), demoIds: [] });
+    // seules les opérations créées PENDANT que la présentation est ouverte sont marquées « démonstration »
+    // (une vraie opération saisie plus tard dans le questionnaire normal, même navigateur, n'est jamais retirée)
+    const tag = () => { const ids = createdOps().map(o => o.id); if (ids.length) store.set({ demoIds: [...new Set([...(store.get().demoIds || []), ...ids])] }); };
+    setInterval(tag, 2000); addEventListener('pagehide', tag);
   }
   function createdOps() { const base = new Set(store.get().baseline || []); return opsIndex().filter(o => o && o.id && !base.has(o.id)); }
   function openDemo() {
