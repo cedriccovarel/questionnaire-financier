@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-23bbPsRuSPRG3pd1doye78s5RgnyFWKNnHFg6pv7vJY=' 'wasm-unsafe-eval' https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js https://cdn.jsdelivr.net/npm/xlsx-calc@0.9.2/xlsx-calc.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; child-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dbVRw/zKozcwtqcK/TcrvdasYtbpCYtIeWdBQASDlhk=' 'wasm-unsafe-eval' https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js https://cdn.jsdelivr.net/npm/xlsx-calc@0.9.2/xlsx-calc.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; child-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests" />
   <title>Prestaterre — Questionnaire financier MOA V0.58</title>
   <style>
     :root{
@@ -936,7 +936,15 @@ label.id-label{display:flex;align-items:center;gap:6px}
   .sheet-grid-wrap::-webkit-scrollbar-thumb{background:#173f35;border-radius:8px;border:3px solid #e7eeea;min-width:40px}
   .sheet-grid-wrap::-webkit-scrollbar-thumb:hover{background:#0f2f28}
   .sheet-grid-wrap::-webkit-scrollbar-corner{background:#e7eeea}
+  /* V0.58.2 — barre du haut (même aspect que celle du bas) */
+  .sheet-grid-topscroll{overflow-x:auto;overflow-y:hidden;height:16px;margin:0 0 4px;border-radius:8px;background:#e7eeea}
+  .sheet-grid-topscroll>div{height:1px}
+  .sheet-grid-topscroll::-webkit-scrollbar{height:14px;background:#e7eeea}
+  .sheet-grid-topscroll::-webkit-scrollbar-thumb{background:#173f35;border-radius:8px;border:3px solid #e7eeea;min-width:40px}
+  .sheet-grid-topscroll::-webkit-scrollbar-thumb:hover{background:#0f2f28}
+  @supports not selector(::-webkit-scrollbar){.sheet-grid-topscroll{scrollbar-color:#173f35 #e7eeea}}
 }
+@media print{.sheet-grid-topscroll{display:none!important}}
 </style>
   <!-- Security/function audit base V0.41 + manual financial input V0.42 + legal/confidentiality UX V0.45 -->
 </head>
@@ -2714,6 +2722,23 @@ function renderSheetGrid(){
     $$('.sheetRowCheck').forEach(cb=>cb.addEventListener('change',()=>toggleExcelRow(Number(cb.dataset.r),cb.checked)));
   }
   updateSheetSelectionSummary();renderSheetSourceBanner();updateExcelMarkUi();
+  syncSheetTopScroll();
+}
+// V0.58.2 — barre de défilement horizontale AU-DESSUS de la grille Excel, synchronisée avec celle du bas
+// (celle du bas reste sous les lignes, souvent hors de l'écran). Masquée quand toutes les colonnes tiennent.
+function syncSheetTopScroll(){
+  const wrap=$('.sheet-grid-wrap'),table=$('#sheetGrid');if(!wrap||!table)return;
+  let top=$('#sheetGridTopScroll');
+  if(!top){
+    top=document.createElement('div');top.id='sheetGridTopScroll';top.className='sheet-grid-topscroll';top.innerHTML='<div></div>';
+    wrap.parentNode.insertBefore(top,wrap);
+    top.addEventListener('scroll',()=>{if(Math.abs(wrap.scrollLeft-top.scrollLeft)>1)wrap.scrollLeft=top.scrollLeft});
+    wrap.addEventListener('scroll',()=>{if(Math.abs(top.scrollLeft-wrap.scrollLeft)>1)top.scrollLeft=wrap.scrollLeft});
+    if(window.ResizeObserver){const ro=new ResizeObserver(()=>syncSheetTopScroll());ro.observe(wrap);ro.observe(table)}
+  }
+  top.firstChild.style.width=wrap.scrollWidth+'px';
+  top.classList.toggle('hidden',wrap.scrollWidth<=wrap.clientWidth+1);
+  if(Math.abs(top.scrollLeft-wrap.scrollLeft)>1)top.scrollLeft=wrap.scrollLeft;
 }
 function updateSheetSelectionSummary(){
   const totalEl=$('#sheetSelectionTotal'),metaEl=$('#sheetSelectionMeta');

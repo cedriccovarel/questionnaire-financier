@@ -1,5 +1,9 @@
 # Questionnaire financier Prestaterre — V0.58
 
+## Repérage des colonnes Excel : barre de défilement en haut de la grille (V0.58.2)
+- Une barre horizontale est ajoutée juste au-dessus des en-têtes A, B, C… Elle est synchronisée avec celle du bas, qui reste sous les lignes et souvent hors de l'écran. Elle permet d'aller aux colonnes de droite (G, H…) sans descendre en bas du tableau.
+- Elle est masquée quand toutes les colonnes tiennent, et n'apparaît pas à l'impression.
+
 ## Présentation B v1.1.0 : charte CCIPC
 - Pendant la présentation B, le questionnaire s'affiche aux couleurs CCIPC (vert #167C53) en Helvetica Neue, avec les textes verts passés en noir (#191818) et le logo Prestaterre blanc dans la barre des étapes.
 - Le questionnaire lui-même (index.html) n'est pas modifié : la charte est appliquée par la présentation.
